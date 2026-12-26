@@ -18,14 +18,14 @@
 <nav><a href="../#scenes">← Все сцены</a><span>GT-LOD3 / Gold Coast / Building 1</span><a href="#cameras" class="map-link">Карта камер</a></nav>
 <header>
 <h1>Gold Coast · Building 1</h1>
-<p>Второй образец LoD3 по 37 снимкам с дрона. Для каждой выбранной камеры рядом доступны фото, проекция реконструкции и проекция исходного эталона CityGML.</p>
+<p>Ручная реконструкция LoD3 по 37 снимкам с дрона и позам камер. DA3 и VGGT в этом прогоне не запускались. Для каждой камеры можно сравнить фото, реконструкцию и эталон CityGML.</p>
 </header>
 <section class="experiment" aria-label="Трёхмерное сравнение моделей">
  <div class="visual">
   <div id="stage">
    <img id="poster" src="preview.jpg" alt="Реконструкция многоэтажного здания из вида камеры"><canvas tabindex="0" aria-label="Трёхмерная сцена. Для вращения перетаскивайте мышью, колесо меняет масштаб."></canvas>
    <div class="modes" role="group" aria-label="Геометрия">
-    <button data-layer="detailed" aria-pressed="true">Реконструкция</button>
+    <button data-layer="detailed" aria-pressed="true">Ручная модель</button>
     <button data-layer="reference" aria-pressed="false">Эталон CityGML</button>
    </div>
    <div class="tools">
@@ -35,7 +35,7 @@
    <div class="directions"><button id="plan" aria-pressed="false">Вид сверху</button><button id="entrance" aria-pressed="false">Восточный фасад</button></div>
    <div id="status" role="status">Загрузка…</div>
   </div>
-  <div class="caption"><strong id="current">Реконструкция по фото</strong><span id="legend"></span></div>
+  <div class="caption"><strong id="current">Ручная модель по фото</strong><span id="legend"></span></div>
  </div>
  <div class="results">
   <h2>F1 по поверхности</h2>
@@ -105,12 +105,12 @@
 <section class="finding">
  <h2>Что видно в этом примере</h2>
  <p>Съёмка покрывает четыре фасада, двор и крышу. На длинных кирпичных фасадах повторяются оконные ряды, а торцы имеют более крупный вертикальный шаг. Это позволяет проверять расположение проёмов между ракурсами.</p>
- <p>Оконные проёмы реконструкции оценены по фото. Фото-эталон для окон отдельно не размечался. Контуры GT на странице получены проекцией исходных поверхностей CityGML в позы SfM.</p>
+ <p>Оконные проёмы ручной реконструкции оценены по фото. Фото-эталон для окон отдельно не размечался. Контуры GT на странице получены проекцией исходных поверхностей CityGML в позы SfM.</p>
  <p>Эталон помог выбрать объект и проверить географическое положение съёмки. Он не участвовал в построении геометрии реконструкции. Среднеквадратичное горизонтальное расхождение выровненных SfM-центров с GNSS составляет 11 см. Для высот учтено геоидное смещение NOAA −34,36 м. Эти значения характеризуют геопривязку камер, а не ошибку стен или окон. F1 рассчитан по расстояниям между треугольниками модели и поверхностями CityGML при 10, 25, 50 см и 1 м.</p>
 </section>
 <section class="files">
  <h2>Файлы и источники</h2>
  <div><a href="Building_1.glb" download>Реконструкция GLB ↓</a><a href="Building_1.city.json" download>Реконструкция CityJSON ↓</a><a href="metrics.json">Метрики JSON</a><a href="https://github.com/gdslab/GT-LOD3-Benchmark">GT-LOD3 Benchmark ↗</a><a href="https://stac.d2s.org/collections/ee10a5c0-2554-44e5-b59f-81eedfe02eb6?language=en">Набор снимков ↗</a></div>
 </section>
-<footer>Gold Coast · Building 1 · Drone dataset and reference CityGML from the <a href="https://github.com/gdslab/GT-LOD3-Benchmark">GT-LOD3 Benchmark</a>. The camera views use COLMAP poses. Reconstruction geometry is an interpretation of the photographs and camera poses.</footer>
+<footer>Gold Coast · Building 1 · Drone dataset and reference CityGML from the <a href="https://github.com/gdslab/GT-LOD3-Benchmark">GT-LOD3 Benchmark</a>. The camera views use COLMAP poses. Reconstruction geometry is manually interpreted from the photographs and camera poses. DA3-Small and VGGT were not run.</footer>
 </main></body></html>

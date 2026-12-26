@@ -1,6 +1,6 @@
 const $=s=>document.querySelector(s), all=s=>[...document.querySelectorAll(s)];
 let view=null, selected='detailed';
-const labels={detailed:'Реконструкция по фото',reference:'Эталон CityGML'};
+const labels={detailed:'Ручная модель по фото',reference:'Эталон CityGML'};
 async function start(){
   try{view=makeViewer(); select('detailed');}
   catch(e){console.error(e);$('#status').textContent='Не удалось загрузить 3D. Обновите страницу.';}

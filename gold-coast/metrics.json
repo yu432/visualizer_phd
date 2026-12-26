@@ -1,7 +1,8 @@
 {
   "scene": "Gold Coast / Building 1",
   "dataset": "GT-LOD3 Benchmark",
-  "method": "Equal-area surface samples, nearest-triangle distances, no ICP",
+  "method": "Manual photo-derived LoD3 reconstruction; equal-area surface samples, nearest-triangle distances, no ICP",
+  "baselinesRun": [],
   "samplesPerSurface": 250000,
   "modelToReferenceMedian_m": 0.20351,
   "modelToReferenceP90_m": 0.91665,
