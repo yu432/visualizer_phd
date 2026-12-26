@@ -1,0 +1,18 @@
+{
+  "scene": "Gold Coast / Building 1",
+  "dataset": "GT-LOD3 Benchmark",
+  "method": "Equal-area surface samples, nearest-triangle distances, no ICP",
+  "samplesPerSurface": 250000,
+  "modelToReferenceMedian_m": 0.20351,
+  "modelToReferenceP90_m": 0.91665,
+  "referenceIsWatertight": false,
+  "cameraCentreGNSSRMSE_m": 0.11081,
+  "cameraVerticalGeoidSeparation_m": -34.364,
+  "thresholds_m": {
+    "0.10": {"precision": 0.178936, "recall": 0.191620, "f1": 0.185061},
+    "0.25": {"precision": 0.591560, "recall": 0.638276, "f1": 0.614031},
+    "0.50": {"precision": 0.805856, "recall": 0.813904, "f1": 0.809860},
+    "1.00": {"precision": 0.997380, "recall": 0.994096, "f1": 0.995735},
+    "2.00": {"precision": 0.999612, "recall": 0.999624, "f1": 0.999618}
+  }
+}
