@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Barn · Реконструкция LoD3 по 32 фотографиям</title>
+<meta name="description" content="Сравнение 3D-модели Barn с лазерным сканом и Depth Anything 3 Small. Вращайте здание, изучайте ошибки и проверяйте проёмы на дополнительных фотографиях.">
+<meta property="og:image" content="https://yu432.github.io/visualizer_phd/barn/Barn.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="../viewer/three.min.js"></script>
+<script defer src="viewer.js"></script>
+<script defer src="page.js"></script>
+</head>
+<body>
+<main>
+<nav><a href="../#scenes">← Все сцены</a><span>Tanks and Temples / Barn</span><a href="report.pdf" class="pdf">Отчёт PDF ↗</a></nav>
+<header>
+<h1>Barn. От фотографий к LoD3</h1>
+<p>По 32 наземным снимкам и позам камер агент построил замкнутую модель здания. Медиана расстояний до лазерного скана составила <strong>2,70&nbsp;см</strong>, а F1 при допуске 10 см достиг <strong>91,5%</strong>.</p>
+</header>
+<section class="experiment" aria-label="Интерактивное сравнение геометрии">
+ <div class="visual">
+  <div id="stage">
+   <img src="Barn.png" id="poster" alt="Модель Barn с двумя пересекающимися двускатными крышами, входной нишей и световыми люками">
+   <canvas tabindex="0" aria-label="Трёхмерная сцена. Для вращения используйте стрелки, для масштаба плюс и минус."></canvas>
+   <div class="modes" role="group" aria-label="Слой в окне просмотра">
+    <button data-mode="model" aria-pressed="true">Модель</button><button data-mode="da">DA3</button><button data-mode="scan">Скан</button><button data-mode="error">Ошибка</button>
+   </div>
+   <div class="tools">
+    <button id="reset" title="Исходный ракурс" aria-label="Исходный ракурс">↺</button>
+    <button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button>
+   </div>
+   <div class="directions"><button id="plan" aria-pressed="false">Вид сверху</button><button id="entrance" aria-pressed="false">Вход</button></div>
+   <div id="status" role="status">Загрузка модели…</div>
+  </div>
+  <div class="caption"><strong id="current">Полная модель LoD3</strong><span id="legend"></span></div>
+ </div>
+ <div class="results">
+  <div class="top"><h2>F1 по поверхности</h2>
+   <div class="cutoffs" role="group" aria-label="Допуск в сантиметрах">
+    <button data-cut="0.05">5 см</button><button data-cut="0.1" aria-pressed="true">10 см</button><button data-cut="0.2">20 см</button>
+   </div>
+  </div>
+  <div id="methods"></div>
+  <div class="detail" aria-live="polite" id="stats"></div>
+  <p class="tip">Выберите строку, чтобы увидеть результат с того же ракурса. Перетаскивайте сцену для вращения, меняйте масштаб колёсиком или двумя пальцами.</p>
+ </div>
+</section>
+<section class="finding">
+ <h2>Что даёт детализация</h2>
+ <p id="conclusion">При допуске 10 см стены и крыша уже дают 91,2% F1. Детальная модель добавляет 0,3 п. п. Для оценки проёмов нужна отдельная проверка.</p>
+ <p>Агент выбрал углы по фотографиям, сопоставил их между ракурсами и задал плоскости стен и крыш. DA3-Small обрабатывал те же кадры независимо. Разница между методами не измеряет вклад AstraLOD3.</p>
+</section>
+<section id="openings">
+ <h2>Совпадают ли проёмы с фотографиями?</h2>
+ <p>На трёх кадрах за пределами исходных 32 сравнили проекцию модели с контурами, которые агент отметил на фото. IoU показывает, какую долю общей площади занимает пересечение двух контуров.</p>
+ <div class="key"><span>Проекция модели</span><span>Разметка на фото</span></div>
+ <div class="photos">
+  <a href="door.jpg"><img src="door.jpg" alt="Контуры двери на кадре 131"><strong>Дверь <b>96%</b></strong><small>Кадр 131</small></a>
+  <a href="t171.jpg"><img src="t171.jpg" alt="Контуры входной ниши на кадре 171"><strong>Вход <b>96%</b></strong><small>Кадр 171</small></a>
+  <a href="t41.jpg"><img src="t41.jpg" alt="Южный световой люк на кадре 041"><strong>Южный люк <b>75%</b></strong><small>Кадр 041</small></a>
+  <a href="t131.jpg"><img src="t131.jpg" alt="Северный световой люк на кадре 131"><strong>Северный люк <b>84%</b></strong><small>Кадр 131</small></a>
+ </div>
+ <p>Глубина боковых проходов остаётся неопределённой. Условные поверхности внутри них дали медиану <strong>53,5 см</strong> до скана. Для стен она составила 2,9 см. У открытого прохода сплошной поверхности может вообще не быть.</p>
+</section>
+<details>
+ <summary>Методика, ограничения и все метрики</summary>
+ <p>Снимки 001–187 с шагом 6. Калибровка и позы получены в COLMAP. Агент задал параметры конкретного здания по изображениям. Для проверки были зафиксированы четыре варианта геометрии. Скан использовался на этапе оценки. В раннем анализе сцены агент уже видел скан и точки SfM, поэтому опыт нельзя считать слепым.</p>
+ <p>Одно преобразование Sim(3) для каждого запуска по центрам камер без ICP. Два миллиона точек на каждой оболочке распределены по площади без основания. Для всех методов применены одна область здания и воксель 5 см. В просмотрщике показаны по 110 тыс. точек DA3 и 208 961 точка эталона. Все показатели рассчитаны до сокращения выборок для просмотра.</p>
+ <p>В варианте с COLMAP глубина DA3 масштабирована по разреженным соответствиям. При фильтрации требовалось подтверждение двух из шести соседних кадров с допуском 3%. Входные данные и порог здесь отличаются от <a href="../viewer/tnt-barn.html">опыта на 16 кадрах</a> и <a href="../viewer/tnt100-barn.html">опыта на 100 кадрах</a> с DA3-Giant, VGGT-Ω и DUSt3R.</p>
+ <p>Медиана и P90 описывают расстояния от модели к скану. Точность и полнота показывают долю точек в пределах допуска от модели к скану и в обратную сторону. F1 — их гармоническое среднее. Порог в таблице соответствует переключателю над диаграммой.</p>
+ <div class="scroll"><table><thead><tr><th>Метод</th><th>Медиана, см</th><th>P90, см</th><th>Точность</th><th>Полнота</th><th id="fhead">F1</th></tr></thead><tbody></tbody></table></div>
+ <p>CityJSON содержит один замкнутый объём, две двери и два кровельных окна. Решётки и экраны представлены панелями. Независимой разметки проёмов нет. Четыре примера не оценивают полноту их обнаружения. Результаты получены на одном здании.</p>
+</details>
+<section class="files">
+ <h2>Материалы эксперимента</h2>
+ <div><a href="report.pdf">Отчёт PDF ↗</a><a href="Barn.glb" download>Модель GLB ↓</a><a href="Barn.city.json" download>CityJSON ↓</a><a href="metrics.json">Метрики JSON</a><a href="views.json">Контуры JSON</a></div>
+</section>
+<footer>Сцена Barn · Knapitsch et al., <a href="https://www.tanksandtemples.org/download/">Tanks and Temples</a>, 2017.
+Использованы фрагменты <a href="https://huggingface.co/datasets/hongliu6/tanks_and_temples/tree/main">фотографий</a> с разметкой и обработанная выборка <a href="https://huggingface.co/datasets/ZipW/Training_TNT/tree/main">лазерного скана</a>. <a href="https://www.tanksandtemples.org/license/">Условия использования данных</a>.</footer>
+</main>
+</body>
+</html>

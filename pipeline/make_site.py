@@ -77,6 +77,19 @@ TEMPLATE = """<!doctype html>
   code { background: #22262e; padding: 1px 5px; border-radius: 4px; font-size: 12.5px; }
   footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid #262c35;
            color: #6b7480; font-size: 12.5px; max-width: 820px; }
+  .barn-demo { display:flex; align-items:center; gap:24px; margin:26px 0 12px;
+               border:1px solid #324356; border-radius:10px; overflow:hidden; background:#18212c;
+               color:#e8e8e8; padding-right:24px; }
+  .barn-demo:hover { border-color:#6cb6ff; text-decoration:none; }
+  .barn-demo img { width:224px; height:132px; object-fit:cover; }
+  .barn-demo strong { display:block; font-size:19px; margin-bottom:4px; }
+  .barn-demo small { display:block; color:#b6c4d3; font-size:14px; }
+  .barn-demo b { color:#85c6ff; margin-left:auto; font-size:15px; white-space:nowrap; }
+  @media (max-width:760px) {
+    .barn-demo { display:block; padding:0 0 16px; }
+    .barn-demo img { width:100%; height:165px; object-fit:contain; background:#101821; }
+    .barn-demo span, .barn-demo b { display:block; margin:10px 16px 0; }
+  }
 </style>
 <div class="wrap">
 <h1>__TITLE__</h1>
@@ -87,6 +100,14 @@ TEMPLATE = """<!doctype html>
   <a class="btn" href="__REPO__">Код и данные прогона</a>
   <a class="btn" href="data/summary.json">Числа (JSON)</a>
 </div>
+
+<a class="barn-demo" href="barn/">
+  <img src="barn/preview.jpg" alt="Трёхмерная модель Barn с входной нишей и люками">
+  <span><strong>Barn · Реконструкция LoD3 по 32 фотографиям</strong>
+  <small>Медиана ошибки 2,70 см · F1 при 10 см 91,5%</small>
+  <small>Сравните модель агента, DA3-Small и лазерный скан в одном ракурсе.</small></span>
+  <b>Открыть в 3D →</b>
+</a>
 
 <h2 id="scenes">Сцены</h2>
 <p>__SCENE_NOTE__ Разделы — схемы кадров (10 и 20 у ETH3D, 16 и 100 у T&amp;T), в каждом одна строка —
@@ -444,6 +465,8 @@ def main() -> int:
         source_figures = dense_figures if dataset in DENSE_FIGURES_DATASETS else figures
         for scene in scenes:
             cells = ["<div class='slabel'>%s</div>" % scene]
+            if scene == "barn":
+                cells[0] = """<div class='slabel'>barn<span><a href="barn/">Модель LoD3</a></span></div>"""
             page = "%s-%s.html" % (dataset, scene)
             for method, method_label, view in methods:
                 if page not in available:
