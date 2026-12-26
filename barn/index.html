@@ -11,8 +11,8 @@
 <script defer src="../viewer/three.min.js"></script>
 <script defer src="viewer.js"></script>
 <script defer src="page.js"></script>
-<link rel="stylesheet" href="cameras.css">
-<script defer src="cameras.js"></script>
+<link rel="stylesheet" href="cameras.css?v=2">
+<script defer src="cameras.js?v=2"></script>
 </head>
 <body>
 <main>
@@ -50,8 +50,8 @@
  </div>
 </section>
 <section id="cameras" aria-labelledby="cam-title">
- <h2 id="cam-title">Откуда снимали Barn</h2>
- <p>Выберите камеру на схеме, чтобы увидеть её кадр. Сектор показывает горизонтальный угол обзора, пунктир — направление взгляда. Включите контуры LoD3, чтобы сравнить модель со снимком.</p>
+ <h2 id="cam-title">Barn с позиции каждой камеры</h2>
+ <p>Выберите камеру и переключайтесь между фото, моделью LoD3 и лазерным сканом (GT). Ракурс и масштаб сохраняются. Сектор на плане показывает угол обзора, пунктир — направление взгляда.</p>
  <div class="cam-pair">
   <div class="cam-map">
    <svg viewBox="-22 -19 42 35" role="group" aria-label="Вид сверху. Положения и направления 32 камер" id="cam-plan">
@@ -74,8 +74,10 @@
   </div>
   <div id="cam-slot">
    <div id="cam-view">
-    <button type="button" id="cam-enlarge" aria-label="Увеличить фотографию">
+    <button type="button" id="cam-enlarge" aria-label="Увеличить кадр">
      <img id="cam-shot" width="1920" height="1080" alt="">
+     <img id="cam-model" width="1920" height="1080" alt="" hidden>
+     <img id="cam-gt" width="1920" height="1080" alt="" hidden>
      <svg id="cam-overlay" viewBox="0 0 1920 1080" aria-hidden="true" hidden>
       <defs><path id="cam-edges" fill="none" stroke-linecap="round" stroke-linejoin="round"/></defs><use href="#cam-edges" stroke="#0c2639" stroke-opacity=".8" stroke-width="6"/>
       <use href="#cam-edges" stroke="#3affef" stroke-opacity="1" stroke-width="3"/>
@@ -84,18 +86,25 @@
     </button>
     <span id="cam-error" role="status" hidden>Не удалось открыть кадр</span>
     <div class="cam-toolbar">
-     <button id="cam-prev" aria-label="Предыдущая фотография">‹</button>
+     <div class="cam-step">
+     <button id="cam-prev" aria-label="Предыдущий кадр">‹</button>
      <strong id="cam-count" aria-live="polite">Загрузка…</strong>
-     <button id="cam-next" aria-label="Следующая фотография">›</button>
+     <button id="cam-next" aria-label="Следующий кадр">›</button>
+     </div>
+     <div id="cam-modes" role="group" aria-label="Вид с выбранной камеры">
+      <button data-source="shot" aria-pressed="true" aria-keyshortcuts="1" title="Исходное фото (1)">Фото</button>
+      <button data-source="model" aria-pressed="false" aria-keyshortcuts="2" title="Модель LoD3 (2)">Модель</button>
+      <button data-source="gt" aria-pressed="false" aria-keyshortcuts="3" title="Лазерный скан (3)">GT</button>
+     </div>
      <button id="cam-lines" aria-pressed="false">Контуры LoD3</button>
-     <button id="cam-close" aria-label="Закрыть увеличенное фото">×</button>
+     <button id="cam-close" aria-label="Закрыть увеличенный кадр">×</button>
     </div>
    </div>
   </div>
  </div>
  <div id="cam-strip" role="group" aria-label="Все 32 снимка по порядку"></div>
- <p class="tip">Положения камер восстановлены по снимкам в COLMAP. Высота отсчитана от основания модели. Контуры рассчитаны для исходных кадров и показывают совпадение на входных данных. Отдельная проверка на новых ракурсах приведена <a href="#openings">ниже</a>.</p>
- <dialog id="cam-dialog" aria-label="Увеличенная фотография Barn"></dialog>
+ <p class="tip">Клавиши 1, 2 и 3 переключают виды, ← и → листают кадры. Нажмите на изображение, чтобы увеличить его. Бирюзовые контуры показывают границы модели. Низ скана обрезан по границе области оценки, чтобы исключить землю.</p>
+ <dialog id="cam-dialog" aria-label="Сравнение с позиции камеры Barn"></dialog>
 </section>
 <section class="finding">
  <h2>Что даёт детализация</h2>
@@ -116,8 +125,9 @@
 </section>
 <details>
  <summary>Методика, ограничения и все метрики</summary>
+ <p>Для каждой из 32 камер заранее построены два вида 1920 × 1080 по одной позе COLMAP с учётом радиального искажения объектива. «Модель» показывает проекцию треугольников LoD3. «GT» показывает цветные точки лазерного скана в области оценки до прореживания (9,92 млн точек). В каждой проекции учитывается глубина. Тёмный фон на GT обозначает участки без точек, включая отсечённую землю. Высота камеры отсчитана от основания модели. Это те же ракурсы, что использовались при реконструкции. Проверка на дополнительных снимках приведена в <a href="#openings">разделе о проёмах</a>.</p>
  <p>Снимки 001–187 с шагом 6. Калибровка и позы получены в COLMAP. Агент задал параметры конкретного здания по изображениям. Для проверки были зафиксированы четыре варианта геометрии. Скан использовался на этапе оценки. В раннем анализе сцены агент уже видел скан и точки SfM, поэтому опыт нельзя считать слепым.</p>
- <p>Одно преобразование Sim(3) для каждого запуска по центрам камер без ICP. Два миллиона точек на каждой оболочке распределены по площади без основания. Для всех методов применены одна область здания и воксель 5 см. В просмотрщике показаны по 110 тыс. точек DA3 и 208 961 точка эталона. Все показатели рассчитаны до сокращения выборок для просмотра.</p>
+ <p>Одно преобразование Sim(3) для каждого запуска по центрам камер без ICP. Два миллиона точек на каждой оболочке распределены по площади без основания. Для всех методов применены одна область здания и воксель 5 см. В свободном 3D-просмотре показаны по 110 тыс. точек DA3 и 208 961 точка эталона. Все показатели рассчитаны до сокращения выборок для просмотра.</p>
  <p>В варианте с COLMAP глубина DA3 масштабирована по разреженным соответствиям. При фильтрации требовалось подтверждение двух из шести соседних кадров с допуском 3%. Входные данные и порог здесь отличаются от <a href="../viewer/tnt-barn.html">опыта на 16 кадрах</a> и <a href="../viewer/tnt100-barn.html">опыта на 100 кадрах</a> с DA3-Giant, VGGT-Ω и DUSt3R.</p>
  <p>Медиана и P90 описывают расстояния от модели к скану. Точность и полнота показывают долю точек в пределах допуска от модели к скану и в обратную сторону. F1 — их гармоническое среднее. Порог в таблице соответствует переключателю над диаграммой.</p>
  <div class="scroll"><table><thead><tr><th>Метод</th><th>Медиана, см</th><th>P90, см</th><th>Точность</th><th>Полнота</th><th id="fhead">F1</th></tr></thead><tbody></tbody></table></div>

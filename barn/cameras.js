@@ -1,6 +1,6 @@
 (async () => {
   const get = name => document.getElementById('cam-' + name);
-  const strip = get('strip'), plan = get('plan'), photo = get('shot');
+  const strip = get('strip'), plan = get('plan');
   const viewer = get('view'), dialog = get('dialog');
   const mark = (name, attrs, parent) => {
     const node = document.createElementNS('http://www.w3.org/2000/svg', name);
@@ -14,7 +14,33 @@
   const n = frames.length;
   let selected = 0, lines = false, touch;
   const label = frame => 'Кадр ' + frame.id;
-  const url = frame => 'photos/' + frame.id + '.webp';
+  const modes = Array.from(get('modes').querySelectorAll('button'));
+  const names = {shot:'Фотография', model:'Модель LoD3', gt:'Лазерный скан'};
+  let source = 'shot';
+  function display() {
+    const image = get(source);
+    const ready = image.complete && image.naturalWidth > 0;
+    image.style.visibility = ready ? 'visible' : 'hidden';
+    get('overlay').toggleAttribute('hidden', !lines || !ready);
+    get('error').hidden = ready;
+    get('error').textContent = image.complete ? 'Не удалось открыть кадр' : 'Загрузка…';
+    get('enlarge').setAttribute('aria-label', (dialog.open ? 'Уменьшить' : 'Увеличить') +
+      ' · ' + image.alt);
+  }
+  function selectSource(key) {
+    source = key;
+    for (const button of modes) {
+      const active = button.dataset.source === key;
+      button.setAttribute('aria-pressed', active);
+      get(button.dataset.source).hidden = !active;
+    }
+    display();
+  }
+  for (const button of modes) {
+    const key = button.dataset.source;
+    button.onclick = () => selectSource(key);
+    get(key).onload = get(key).onerror = () => { if (key === source) display(); };
+  }
   const markers = [], thumbs = [];
   const beam = angle => {
     const a = angle * Math.PI / 180;
@@ -37,22 +63,23 @@
     get('fov').setAttribute('d','M0 0 L'+beam(left-axis)+' A16 16 0 0 1 '+beam(right-axis)+' Z');
     get('info').textContent = 'Высота ' + frame.height.toFixed(2).replace('.',',') + ' м';
     get('count').innerHTML = label(frame)+'<span>'+(selected+1)+' из '+n+'</span>';
-    get('error').hidden = true;
-    // Never show a previous photo with the contours of a newly selected frame.
-    photo.style.visibility = 'hidden';
-    get('overlay').setAttribute('hidden','');
-    photo.alt = 'Barn, ' + label(frame).toLowerCase();
     get('edges').setAttribute('d', frame.edges);
-    photo.src = url(frame);
+    // Preload just the three matching views. Never reuse the last frame's image or edges.
+    for (const key of Object.keys(names)) {
+      const image = get(key);
+      image.alt = names[key] + ' Barn, ' + label(frame).toLowerCase();
+      image.fetchPriority = source === key ? 'high' : 'low';
+      const path = 'photos/' + (key === 'shot' ? '' : key + '/') + frame.id + '.webp';
+      if (image.getAttribute('src') !== path) {
+        image.style.visibility = 'hidden';
+        image.src = path;
+      }
+    }
+    display();
     centerThumbnail();
     if (markers.includes(document.activeElement)) markers[selected].focus({preventScroll:true});
     else if (thumbs.includes(document.activeElement)) thumbs[selected].focus({preventScroll:true});
   }
-  photo.onload = () => {
-    photo.style.visibility = 'visible';
-    get('overlay').toggleAttribute('hidden', !lines);
-  };
-  photo.onerror = () => { get('error').hidden = false; };
   const shades = ['#617f9e','#456480','#63819e','#92eaff','#4c6c88','#92eaff'];
   roof.forEach((poly,i)=>mark('polygon',{points:poly.join(' '),fill:shades[i]},get('roof')));
   get('route').setAttribute('points',frames.map(f=>f.xy).join(' '));
@@ -81,32 +108,36 @@
     const p = new DOMPoint(e.clientX,e.clientY).matrixTransform(plan.getScreenCTM().inverse());
     const d = frames.map(f => Math.hypot(f.xy[0]-p.x,f.xy[1]-p.y));
     const near = Math.min(...d);
-    if (near < 1.7) show(d.indexOf(near));
+    if (near < 1.7) {
+      show(d.indexOf(near));
+      markers[selected].focus({preventScroll:true});
+    }
   });
   get('prev').onclick=()=>show(selected-1);
   get('next').onclick=()=>show(selected+1);
   get('lines').onclick=()=>{
     lines=!lines;
     get('lines').setAttribute('aria-pressed',lines);
-    get('overlay').toggleAttribute('hidden',!lines || !photo.naturalWidth);
+    display();
   };
   get('enlarge').onclick=()=>{
     if(dialog.open) return dialog.close();
     dialog.append(viewer);
     dialog.showModal();
-    get('enlarge').setAttribute('aria-label','Уменьшить фотографию');
+    display();
     get('close').focus({preventScroll:true});
   };
   get('close').onclick=()=>dialog.close();
   dialog.onclick=e=>{ if(e.target===dialog) dialog.close(); };
   dialog.onclose=()=>{
     get('slot').append(viewer);
-    get('enlarge').setAttribute('aria-label','Увеличить фотографию');
+    display();
     get('enlarge').focus({preventScroll:true});
   };
   document.getElementById('cameras').addEventListener('keydown',e=>{
     if(e.metaKey||e.altKey||e.ctrlKey)return;
-    if(e.key==='ArrowLeft')show(selected-1);
+    if(['1','2','3'].includes(e.key))selectSource(modes[Number(e.key)-1].dataset.source);
+    else if(e.key==='ArrowLeft')show(selected-1);
     else if(e.key==='ArrowRight')show(selected+1);
     else if(e.key==='Home')show(0);
     else if(e.key==='End')show(n-1);
