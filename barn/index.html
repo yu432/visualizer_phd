@@ -11,10 +11,12 @@
 <script defer src="../viewer/three.min.js"></script>
 <script defer src="viewer.js"></script>
 <script defer src="page.js"></script>
+<link rel="stylesheet" href="cameras.css">
+<script defer src="cameras.js"></script>
 </head>
 <body>
 <main>
-<nav><a href="../#scenes">← Все сцены</a><span>Tanks and Temples / Barn</span><a href="report.pdf" class="pdf">Отчёт PDF ↗</a></nav>
+<nav><a href="../#scenes">← Все сцены</a><span>Tanks and Temples / Barn</span><a href="#cameras" class="map-link">Карта съёмки</a><a href="report.pdf" class="pdf">Отчёт PDF ↗</a></nav>
 <header>
 <h1>Barn. От фотографий к LoD3</h1>
 <p>По 32 наземным снимкам и позам камер агент построил замкнутую модель здания. Медиана расстояний до лазерного скана составила <strong>2,70&nbsp;см</strong>, а F1 при допуске 10 см достиг <strong>91,5%</strong>.</p>
@@ -47,6 +49,54 @@
   <p class="tip">Выберите строку, чтобы увидеть результат с того же ракурса. Перетаскивайте сцену для вращения, меняйте масштаб колёсиком или двумя пальцами.</p>
  </div>
 </section>
+<section id="cameras" aria-labelledby="cam-title">
+ <h2 id="cam-title">Откуда снимали Barn</h2>
+ <p>Выберите камеру на схеме, чтобы увидеть её кадр. Сектор показывает горизонтальный угол обзора, пунктир — направление взгляда. Включите контуры LoD3, чтобы сравнить модель со снимком.</p>
+ <div class="cam-pair">
+  <div class="cam-map">
+   <svg viewBox="-22 -19 42 35" role="group" aria-label="Вид сверху. Положения и направления 32 камер" id="cam-plan">
+    <defs>
+     <pattern id="cam-grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2V0H2" fill="none" stroke="#314054" stroke-width=".07"/></pattern>
+     <linearGradient id="cam-beam"><stop stop-color="#ffc265" stop-opacity=".4"/><stop offset="1" stop-color="#ffc265" stop-opacity=".09"/></linearGradient>
+    </defs>
+    <rect x="-22" y="-19" width="42" height="35" fill="url(#cam-grid)"/>
+    <polyline id="cam-route" fill="none" stroke="#65819c" stroke-width=".1"/>
+    <g id="cam-roof" stroke="#b2c4d7" stroke-width=".1" stroke-linejoin="round"></g>
+    <g id="cam-sector" stroke="#ffc265" stroke-width=".11">
+     <path id="cam-fov" fill="url(#cam-beam)"/>
+     <line x2="16" stroke-dasharray=".42 .32" stroke-width=".16"/>
+    </g>
+    <g id="cam-markers"></g>
+    <path d="M12.8 13.4v.5h5v-.5" fill="none" stroke="#c7d5e5" stroke-width=".13"/>
+    <text x="15.3" y="12.85" fill="#c7d5e5" font-size="1.1" text-anchor="middle">5 м</text>
+   </svg>
+   <div class="cam-data"><span>План здания</span><span id="cam-info"></span></div>
+  </div>
+  <div id="cam-slot">
+   <div id="cam-view">
+    <button type="button" id="cam-enlarge" aria-label="Увеличить фотографию">
+     <img id="cam-shot" width="1920" height="1080" alt="">
+     <svg id="cam-overlay" viewBox="0 0 1920 1080" aria-hidden="true" hidden>
+      <defs><path id="cam-edges" fill="none" stroke-linecap="round" stroke-linejoin="round"/></defs><use href="#cam-edges" stroke="#0c2639" stroke-opacity=".8" stroke-width="6"/>
+      <use href="#cam-edges" stroke="#3affef" stroke-opacity="1" stroke-width="3"/>
+     </svg>
+     <span class="cam-expand" aria-hidden="true">⤢</span>
+    </button>
+    <span id="cam-error" role="status" hidden>Не удалось открыть кадр</span>
+    <div class="cam-toolbar">
+     <button id="cam-prev" aria-label="Предыдущая фотография">‹</button>
+     <strong id="cam-count" aria-live="polite">Загрузка…</strong>
+     <button id="cam-next" aria-label="Следующая фотография">›</button>
+     <button id="cam-lines" aria-pressed="false">Контуры LoD3</button>
+     <button id="cam-close" aria-label="Закрыть увеличенное фото">×</button>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="cam-strip" role="group" aria-label="Все 32 снимка по порядку"></div>
+ <p class="tip">Положения камер восстановлены по снимкам в COLMAP. Высота отсчитана от основания модели. Контуры рассчитаны для исходных кадров и показывают совпадение на входных данных. Отдельная проверка на новых ракурсах приведена <a href="#openings">ниже</a>.</p>
+ <dialog id="cam-dialog" aria-label="Увеличенная фотография Barn"></dialog>
+</section>
 <section class="finding">
  <h2>Что даёт детализация</h2>
  <p id="conclusion">При допуске 10 см стены и крыша уже дают 91,2% F1. Детальная модель добавляет 0,3 п. п. Для оценки проёмов нужна отдельная проверка.</p>
@@ -78,7 +128,7 @@
  <div><a href="report.pdf">Отчёт PDF ↗</a><a href="Barn.glb" download>Модель GLB ↓</a><a href="Barn.city.json" download>CityJSON ↓</a><a href="metrics.json">Метрики JSON</a><a href="views.json">Контуры JSON</a></div>
 </section>
 <footer>Сцена Barn · Knapitsch et al., <a href="https://www.tanksandtemples.org/download/">Tanks and Temples</a>, 2017.
-Использованы фрагменты <a href="https://huggingface.co/datasets/hongliu6/tanks_and_temples/tree/main">фотографий</a> с разметкой и обработанная выборка <a href="https://huggingface.co/datasets/ZipW/Training_TNT/tree/main">лазерного скана</a>. <a href="https://www.tanksandtemples.org/license/">Условия использования данных</a>.</footer>
+Использованы 32 исходных снимка и фрагменты <a href="https://huggingface.co/datasets/hongliu6/tanks_and_temples/tree/main">фотографий</a> с разметкой и обработанная выборка <a href="https://huggingface.co/datasets/ZipW/Training_TNT/tree/main">лазерного скана</a>. <a href="https://www.tanksandtemples.org/license/">Условия использования данных</a>.</footer>
 </main>
 </body>
 </html>

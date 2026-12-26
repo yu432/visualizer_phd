@@ -1,0 +1,63 @@
+.map-link{margin-left:auto}
+nav .pdf{margin-left:0}
+#cameras{margin-top:36px;padding-top:26px;border-top:1px solid var(--line);scroll-margin-top:8px}
+#cameras [hidden]{display:none}
+.cam-pair{display:grid;grid-template-columns:minmax(0,40fr) minmax(0,60fr);gap:20px;align-items:center;margin:21px 0 16px}
+.cam-map,#cam-slot{min-width:0}
+#cam-plan,#cam-enlarge{display:block;width:100%;background:#0e1620;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#cam-plan{touch-action:manipulation}
+#cam-markers g{cursor:pointer;outline:none}
+#cam-markers .dot{fill:#91caff;stroke:#112237;stroke-width:.12}
+#cam-markers .pointer{fill:#91caff}
+#cam-markers g:hover .dot,#cam-markers g:focus-visible .dot{stroke:white;stroke-width:.2;fill:#3291de}
+#cam-markers g[aria-pressed=true] .dot,#cam-markers g[aria-pressed=true] .pointer{fill:#ffc265}
+#cam-markers g[aria-pressed=true] .dot{stroke:#fff2cd;stroke-width:.13}
+#cam-markers g[aria-pressed=true] .pointer{stroke:#ffc265;stroke-width:.14}
+.cam-data,.cam-toolbar{display:flex;align-items:center;margin-top:10px;gap:10px}
+.cam-data{justify-content:space-between;font-size:13px;min-height:34px;color:var(--dim)}
+#cam-info{color:#ffd28d}
+#cam-view{position:relative}
+#cam-enlarge{position:relative;cursor:zoom-in;aspect-ratio:16/9;padding:0;border:0;touch-action:pan-y pinch-zoom}
+#cam-shot,#cam-overlay{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.cam-expand{position:absolute;right:12px;top:12px;background:#101824dc;border:1px solid #8b9bad8a;color:white;border-radius:7px;font-size:25px;line-height:33px;width:36px}
+#cam-error{position:absolute;top:42%;left:15%;right:15%;text-align:center;background:var(--base);padding:8px}
+.cam-toolbar button{background:#1d2937;border:1px solid #36465b;min-width:36px;min-height:36px;font-size:24px;line-height:1}
+.cam-toolbar button:hover{background:#293c52}
+.cam-toolbar #cam-lines{font-size:13px;font-weight:550;margin-left:auto;padding:0 12px;white-space:nowrap}
+.cam-toolbar #cam-lines[aria-pressed=true]{border-color:var(--aqua);background:#183e40;color:var(--aqua)}
+#cam-count{font-size:14px;white-space:nowrap;text-align:center;min-width:145px}
+#cam-count span{font-weight:400;color:var(--dim);margin-left:10px}
+#cam-close{display:none}
+#cam-strip{display:flex;overflow-x:auto;gap:7px;scrollbar-color:#42576d transparent;scrollbar-width:thin;padding:4px 3px 10px}
+#cam-strip button{position:relative;flex:none;border-radius:6px;overflow:hidden;opacity:.7}
+#cam-strip button[aria-pressed=true]{outline:2px solid #ffc265;outline-offset:1px;opacity:1}
+#cam-strip button:hover,#cam-strip button:focus-visible{opacity:1}
+#cam-strip img{width:100px;display:block;height:auto}
+#cam-strip span{position:absolute;right:0;bottom:0;background:#081420d9;color:white;font:11px/1.5 system-ui;padding:0 5px;border-radius:5px 0 0}
+#cam-dialog{background:#101721;max-width:100%;max-height:100%;padding:10px;border:0;border-radius:10px;overflow:auto}
+#cam-dialog::backdrop{background:#04080ded}
+#cam-dialog #cam-view{width:min(94vw,calc((100dvh - 88px)*16/9),1920px)}
+#cam-dialog #cam-close{display:block}
+#cam-dialog .cam-expand{display:none}
+#cam-dialog #cam-enlarge{cursor:zoom-out}
+body:has(#cam-dialog[open]){overflow:hidden}
+@media(max-width:950px){
+ .cam-pair{grid-template-columns:1fr;gap:12px;margin-top:16px}
+ .cam-map{width:min(100%,490px);margin:auto}
+ .cam-data{min-height:20px;margin-top:5px}
+ #cam-slot{width:100%;max-width:700px;justify-self:center}
+}
+@media(max-width:620px){
+ nav .map-link{font-size:12px}
+ nav .pdf{font-size:12px;padding:6px 7px}
+ .cam-toolbar{gap:5px}
+ #cam-count{font-size:13px;min-width:84px;line-height:1.25}
+ #cam-count span{display:block;font-size:11px;margin:0}
+ .cam-toolbar #cam-lines{font-size:12px;padding:0 7px}
+ #cam-strip img{width:80px}
+ .cam-data{font-size:12px}
+ #cam-dialog{padding:6px}
+ #cam-dialog .cam-toolbar{flex-wrap:wrap}
+ #cam-dialog #cam-close{position:absolute;top:7px;right:7px}
+}
+@media(max-width:360px){nav{flex-wrap:wrap}nav .pdf{padding:5px}nav .map-link{margin-left:auto}}
