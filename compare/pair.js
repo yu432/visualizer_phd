@@ -372,12 +372,22 @@ function setupProjection(){
   }
  }
 }
+// A registered camera can see only the surroundings. Projection boxes are
+// clipped to the original image bounds before they reach the viewer.
+function projectionState(m){
+ const box=frames[frame][m]?.box;
+ if(!box)return 'outside';
+ const [[x,y],[X,Y]]=box,[,,,,w,h]=methods[m].cam;
+ if(X<=x||Y<=y)return 'outside';
+ if(x<=0||y<=0||X>=w||Y>=h)return X-x<=8||Y-y<=8?'sliver':'partial';
+ return 'inside';
+}
 function fitPhoto(){
  const box=$('photo'),w=box.clientWidth,h=box.clientHeight;
  if(!frame||!w||!h)return;
  const [,,,k,W,H]=methods.plain.cam;
  // Keep the crop stable when switching models, even if the outlines differ.
- const boxes=names.map(m=>frames[frame][m]?.box).filter(r=>r&&r[1][0]>r[0][0]+8&&r[1][1]>r[0][1]+8);
+ const boxes=names.filter(m=>['inside','partial'].includes(projectionState(m))).map(m=>frames[frame][m].box);
  let [x,y,X,Y]=[0,0,W,H];
  if(boxes.length){
   x=Math.min(...boxes.map(r=>r[0][0]));y=Math.min(...boxes.map(r=>r[0][1]));
@@ -423,6 +433,11 @@ function plan(){
  });
  const isTest=frames[frame].test;
  $('pose').textContent=!p?'Эта камера не зарегистрирована.':isTest?'PnP · '+fmt(p.inliers,0)+' опорных точек. Медиана ошибки '+fmt(p.median)+' px.':'Рабочая камера COLMAP. Кадр использован при построении модели.';
+ const state=projectionState(m),notice=$('outside');
+ const message={outside:'Проекция здания за границами снимка.',sliver:'В кадр попал только край проекции здания.',partial:'Часть здания за границами снимка.'}[state];
+ if(p&&message)$('pose').textContent+=' '+message;
+ notice.hidden=!p||!names.includes(layer)||!['outside','sliver'].includes(state);
+ notice.textContent=notice.hidden?'':message;
 }
 function changeLayer(m){
  layer=m;activate('layer','src',m);syncGT();

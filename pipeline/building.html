@@ -4,8 +4,8 @@
 <link rel="icon" href="data:,">
 <title>__TITLE__ · Сравнение реконструкций</title>
 <meta name="description" content="Два агента восстановили здание по одинаковым снимкам. Сравните форму, поверхности и проекции с DA3-Small и без неё.">
-<link rel="stylesheet" href="../compare/pair.css?v=full2">
-<script defer src="../viewer/three.min.js"></script><script defer src="../compare/pair.js?v=full2"></script>
+<link rel="stylesheet" href="../compare/pair.css?v=full3">
+<script defer src="../viewer/three.min.js"></script><script defer src="../compare/pair.js?v=full3"></script>
 </head>
 <body>
 <nav><div class="wrap"><a class="back" href="../#buildings">← Все сцены</a>
@@ -36,6 +36,7 @@ __GT_ORBIT__<div class="checks"><label><input id="points" type="checkbox">Точ
 <div id="photo" class="photo"><div id="crop"><img id="rgb" alt="Исходная фотография"><canvas id="overlay"></canvas><svg id="annotation" xmlns="http://www.w3.org/2000/svg"></svg></div>
 <button id="uncrop" title="Показать целый снимок">Весь кадр</button>
 <button id="pop" class="expand" aria-label="Увеличить фото">⛶</button>
+<span id="outside" role="status" hidden></span>
 <div id="photoError" hidden>Не удалось открыть снимок. Выберите другой кадр.</div></div>
 <div class="tools under"><div class="switch" id="layer"><button data-src="rgb">Фото</button><button data-src="plain" aria-pressed="true">Без DA3</button><button data-src="depth">С DA3</button><button data-src="gt" class="hasgt">Эталон</button></div>
 <label id="fade">Модель <input type="range" id="blend" value="64" min="0" max="100" aria-label="Непрозрачность модели"></label>
