@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Gold Coast · Building 1 · LoD3 по фото</title>
+<meta name="description" content="37 камер, интерактивная реконструкция многоэтажного здания, вид каждой камеры и сравнение с эталонной моделью CityGML.">
+<meta property="og:image" content="https://yu432.github.io/visualizer_phd/gold-coast/preview.jpg">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="cameras.css?v=1">
+<script defer src="../viewer/three.min.js"></script>
+<script defer src="viewer.js"></script>
+<script defer src="cameras.js?v=1"></script>
+<script defer src="page.js"></script>
+</head>
+<body><div style="padding:12px;text-align:center;background:#172738;color:white">Архив эксперимента · <a href="./" style="color:#97daff">К сравнению двух агентов</a></div><main>
+<nav><a href="../#scenes">← Все сцены</a><span>GT-LOD3 / Gold Coast / Building 1</span><a href="#cameras" class="map-link">Карта камер</a></nav>
+<header>
+<h1>Gold Coast · Building 1</h1>
+<p>Ручная реконструкция LoD3 по 37 снимкам с дрона и позам камер. DA3 и VGGT в этом прогоне не запускались. Для каждой камеры можно сравнить фото, реконструкцию и эталон CityGML.</p>
+</header>
+<section class="experiment" aria-label="Трёхмерное сравнение моделей">
+ <div class="visual">
+  <div id="stage">
+   <img id="poster" src="preview.jpg" alt="Реконструкция многоэтажного здания из вида камеры"><canvas tabindex="0" aria-label="Трёхмерная сцена. Для вращения перетаскивайте мышью, колесо меняет масштаб."></canvas>
+   <div class="modes" role="group" aria-label="Геометрия">
+    <button data-layer="detailed" aria-pressed="true">Ручная модель</button>
+    <button data-layer="reference" aria-pressed="false">Эталон CityGML</button>
+   </div>
+   <div class="tools">
+    <button id="reset" title="Исходный ракурс" aria-label="Исходный ракурс">↺</button>
+    <button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button>
+   </div>
+   <div class="directions"><button id="plan" aria-pressed="false">Вид сверху</button><button id="entrance" aria-pressed="false">Восточный фасад</button></div>
+   <div id="status" role="status">Загрузка…</div>
+  </div>
+  <div class="caption"><strong id="current">Ручная модель по фото</strong><span id="legend"></span></div>
+ </div>
+ <div class="results">
+  <h2>F1 по поверхности</h2>
+  <p class="detail">Оценка по 250&nbsp;000 равномерно выбранным точкам каждой поверхности, без ICP-подгонки.</p>
+  <div class="coast-scores"><div><span>10 см</span><strong>18,5%</strong></div><div><span>25 см</span><strong>61,4%</strong></div><div><span>50 см</span><strong>81,0%</strong></div><div><span>1 м</span><strong>99,6%</strong></div></div>
+  <p class="tip">При 10 см преобладают смещения фасадных деталей. На допуске 1 м силуэт совпадает почти полностью. CityGML здесь задан поверхностями и не образует замкнутый объём.</p>
+ </div>
+</section>
+<section id="cameras" aria-labelledby="cam-title">
+ <h2 id="cam-title">Gold Coast · Building 1 из позиции каждой камеры</h2>
+ <p>37 камер дрона. Для выбранной позиции сравните исходный кадр, проекцию реконструкции по фото и эталон CityGML. Пунктир показывает направление на здание, сектор — примерный охват снимка на уровне земли.</p>
+ <div class="cam-pair">
+  <div class="cam-map">
+   <svg viewBox="-250 -250 500 500" role="group" aria-label="Вид сверху. Положения 37 камер и границы здания" id="cam-plan">
+    <defs>
+     <pattern id="cam-grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2V0H2" fill="none" stroke="#314054" stroke-width=".07"/></pattern>
+     <linearGradient id="cam-beam"><stop stop-color="#ffc265" stop-opacity=".4"/><stop offset="1" stop-color="#ffc265" stop-opacity=".09"/></linearGradient>
+    </defs>
+    <rect x="-22" y="-19" width="42" height="35" fill="url(#cam-grid)"/>
+    <polyline id="cam-route" fill="none" stroke="#65819c" stroke-width=".1"/>
+    <g id="cam-roof" stroke="#b2c4d7" stroke-width=".1" stroke-linejoin="round"></g>
+    <g id="cam-sector" stroke="#ffc265" stroke-width=".11">
+     <path id="cam-fov" fill="url(#cam-beam)"/>
+     <line x2="16" stroke-dasharray=".42 .32" stroke-width=".16"/>
+    </g>
+    <g id="cam-markers"></g>
+    <path d="M160 210v7h70v-7" fill="none" stroke="#c7d5e5" stroke-width=".7"/>
+    <text x="195" y="204" fill="#c7d5e5" font-size="8" text-anchor="middle">50 м</text>
+   </svg>
+   <div class="cam-data"><span>План здания</span><span id="cam-info"></span></div>
+  </div>
+  <div id="cam-slot">
+   <div id="cam-view">
+    <button type="button" id="cam-enlarge" aria-label="Увеличить кадр">
+     <img id="cam-shot" width="1920" height="1080" alt="">
+     <img id="cam-model" width="1920" height="1080" alt="" hidden>
+     <img id="cam-gt" width="1920" height="1080" alt="" hidden>
+     <svg id="cam-overlay" viewBox="0 0 1920 1080" aria-hidden="true" hidden>
+      <defs><path id="cam-edges" fill="none" stroke-linecap="round" stroke-linejoin="round"/></defs><use href="#cam-edges" stroke="#0c2639" stroke-opacity=".8" stroke-width="6"/>
+      <use href="#cam-edges" stroke="#3affef" stroke-opacity="1" stroke-width="3"/>
+     </svg>
+     <span class="cam-expand" aria-hidden="true">⤢</span>
+    </button>
+    <span id="cam-error" role="status" hidden>Не удалось открыть кадр</span>
+    <div class="cam-toolbar">
+     <div class="cam-step">
+     <button id="cam-prev" aria-label="Предыдущий кадр">‹</button>
+     <strong id="cam-count" aria-live="polite">Загрузка…</strong>
+     <button id="cam-next" aria-label="Следующий кадр">›</button>
+     </div>
+     <div id="cam-modes" role="group" aria-label="Вид с выбранной камеры">
+      <button data-source="shot" aria-pressed="true" aria-keyshortcuts="1" title="Исходное фото (1)">Фото</button>
+      <button data-source="model" aria-pressed="false" aria-keyshortcuts="2" title="Модель LoD3 (2)">Модель</button>
+      <button data-source="gt" aria-pressed="false" aria-keyshortcuts="3" title="Лазерный скан (3)">GT</button>
+     </div>
+     <button id="cam-lines" aria-pressed="false">Контуры LoD3</button>
+     <button id="cam-close" aria-label="Закрыть увеличенный кадр">×</button>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="cam-strip" role="group" aria-label="Все 37 снимков"></div>
+ <p class="tip">Клавиши 1, 2 и 3 переключают фото, реконструкцию и CityGML, ← и → листают камеры. Нажмите на кадр для увеличения. Бирюзовый контур показывает проекцию реконструкции.</p>
+ <dialog id="cam-dialog" aria-label="Сравнение с позиции камеры Gold Coast"></dialog>
+</section>
+
+<section class="finding">
+ <h2>Что видно в этом примере</h2>
+ <p>Съёмка покрывает четыре фасада, двор и крышу. На длинных кирпичных фасадах повторяются оконные ряды, а торцы имеют более крупный вертикальный шаг. Это позволяет проверять расположение проёмов между ракурсами.</p>
+ <p>Оконные проёмы ручной реконструкции оценены по фото. Фото-эталон для окон отдельно не размечался. Контуры GT на странице получены проекцией исходных поверхностей CityGML в позы SfM.</p>
+ <p>Эталон помог выбрать объект и проверить географическое положение съёмки. Он не участвовал в построении геометрии реконструкции. Среднеквадратичное горизонтальное расхождение выровненных SfM-центров с GNSS составляет 11 см. Для высот учтено геоидное смещение NOAA −34,36 м. Эти значения характеризуют геопривязку камер, а не ошибку стен или окон. F1 рассчитан по расстояниям между треугольниками модели и поверхностями CityGML при 10, 25, 50 см и 1 м.</p>
+</section>
+<section class="files">
+ <h2>Файлы и источники</h2>
+ <div><a href="Building_1.glb" download>Реконструкция GLB ↓</a><a href="Building_1.city.json" download>Реконструкция CityJSON ↓</a><a href="metrics.json">Метрики JSON</a><a href="https://github.com/gdslab/GT-LOD3-Benchmark">GT-LOD3 Benchmark ↗</a><a href="https://stac.d2s.org/collections/ee10a5c0-2554-44e5-b59f-81eedfe02eb6?language=en">Набор снимков ↗</a></div>
+</section>
+<footer>Gold Coast · Building 1 · Drone dataset and reference CityGML from the <a href="https://github.com/gdslab/GT-LOD3-Benchmark">GT-LOD3 Benchmark</a>. The camera views use COLMAP poses. Reconstruction geometry is manually interpreted from the photographs and camera poses. DA3-Small and VGGT were not run.</footer>
+</main></body></html>

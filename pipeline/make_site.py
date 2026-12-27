@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import buildings  # noqa: E402
 import make_pdf as report  # noqa: E402  — table helpers, so the site and the PDF cannot drift
 from common import read_json  # noqa: E402
 
@@ -81,7 +82,7 @@ TEMPLATE = """<!doctype html>
                border:1px solid #324356; border-radius:10px; overflow:hidden; background:#18212c;
                color:#e8e8e8; padding-right:24px; }
   .barn-demo:hover { border-color:#6cb6ff; text-decoration:none; }
-  .barn-demo img { width:224px; height:132px; object-fit:cover; }
+  .barn-demo img { width:224px; height:148px; object-fit:contain; background:#182431; }
   .barn-demo strong { display:block; font-size:19px; margin-bottom:4px; }
   .barn-demo small { display:block; color:#b6c4d3; font-size:14px; }
   .barn-demo b { color:#85c6ff; margin-left:auto; font-size:15px; white-space:nowrap; }
@@ -101,21 +102,7 @@ TEMPLATE = """<!doctype html>
   <a class="btn" href="data/summary.json">Числа (JSON)</a>
 </div>
 
-<a class="barn-demo" href="barn/">
-  <img src="barn/preview.jpg" alt="Трёхмерная модель Barn с входной нишей и люками">
-  <span><strong>Barn · Реконструкция LoD3 по 32 фотографиям</strong>
-  <small>Медиана ошибки 2,70 см · F1 при 10 см 91,5%</small>
-  <small>Сравните модель агента, DA3-Small и лазерный скан в одном ракурсе.</small></span>
-  <b>Открыть в 3D →</b>
-</a>
-
-<a class="barn-demo" href="gold-coast/">
-  <img src="gold-coast/preview.jpg" alt="Проекция реконструкции многоэтажного здания Gold Coast">
-  <span><strong>Gold Coast · Building 1 · 37 снимков с дрона</strong>
-  <small>Ручная LoD3-модель по фото и позам камер</small>
-  <small>Переключайте фото, модель и CityGML с одной камеры.</small></span>
-  <b>Открыть в 3D →</b>
-</a>
+__BUILDINGS__
 
 <h2 id="scenes">Сцены</h2>
 <p>__SCENE_NOTE__ Разделы — схемы кадров (10 и 20 у ETH3D, 16 и 100 у T&amp;T), в каждом одна строка —
@@ -594,6 +581,7 @@ def main() -> int:
                   % (rendered, ", ".join(counts)) if counts else "По странице на сцену.")
 
     html = (TEMPLATE
+            .replace("__BUILDINGS__", buildings.cards())
             .replace("__SCENE_NOTE__", scene_note)
             .replace("__TITLE__", args.title)
             .replace("__LEDE__", lede)

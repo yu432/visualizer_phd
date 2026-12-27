@@ -1,44 +1,62 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><meta property="og:image" content="https://yu432.github.io/visualizer_phd/rein/preview.png"><title>Дом в Южном Тироле · Проверка реконструкции</title>
-<link rel="stylesheet" href="style.css"></head><body>
-<main>
-<header><a href="../#rein">← Все сцены</a><span>Rein in Taufers</span><nav><a href="#test">Проверка</a><a href="#depth">Польза DA3</a><a href="#scale">Масштаб</a><a href="Rein.glb" download>Скачать GLB ↓</a></nav></header>
-<h1>Дом в Южном Тироле</h1>
-<p class="lead">Реконструкция по открытым снимкам с дрона без готовых поз камер, GPS и эталонной 3D-модели. За единицу принята ширина крыши между свесами. Проверьте форму дома на отложенных кадрах.</p>
-<div class="grid">
-<figure><div class="bar"><h3>Объёмная модель</h3><button id="reset">Вернуть ракурс</button></div>
-<div class="stage" id="orbit"><img src="preview.png" alt="Вид модели с угла"><span class="badge" id="orbitBadge">3D &nbsp; / &nbsp; условные единицы</span></div>
-<div class="strip"><div class="lineup"><button id="front">Фасад</button><button id="back">Сзади</button><button id="side">Справа</button></div><label><input type="checkbox" checked id="top"> Крыша</label></div>
-<p id="draghelp" class="caption">Вращайте дом мышью или пальцем. Колесо меняет масштаб. Цвета материалов условные.</p></figure>
-<figure><div class="bar"><h3>Проверка с камеры</h3><select id="which" aria-label="Группа кадров"><option value="test">Отложенные кадры</option><option value="fit">Рабочие кадры</option></select></div>
-<div class="stage"><img id="rgb" alt="Фрагмент исходной фотографии"><img id="modelOverlay" alt="Проекция модели на тот же снимок"><canvas id="pinmap" width="912" height="912"></canvas><span id="cam" class="badge"></span></div>
-<div class="strip"><button id="onlyRgb">Фото</button><input id="blend" aria-label="Непрозрачность проекции" type="range" value="0" min="0" max="100"><button id="onlyMesh">Модель</button><label><input type="checkbox" id="pins"> Точки</label></div>
-<div id="views"></div><div id="err" class="caption" aria-live="polite"></div></figure>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Дом в Южном Тироле · Сравнение реконструкций</title>
+<meta name="description" content="Два агента восстановили здание по одинаковым снимкам. Сравните форму, поверхности и проекции с DA3-Small и без неё.">
+<link rel="stylesheet" href="../compare/pair.css">
+<script defer src="../viewer/three.min.js"></script><script defer src="../compare/pair.js"></script>
+</head>
+<body>
+<nav><div class="wrap"><a class="back" href="../#buildings">← Все сцены</a>
+<div class="tabs"><a data-key="barn" href="../barn/">Barn</a><a data-key="rein" href="../rein/">Южный Тироль</a><a data-key="gold" href="../gold-coast/">Gold Coast</a></div>
+<a class="protocol" href="#method">Методика ↓</a></div></nav>
+<main class="wrap" id="top" data-key="rein">
+<header><div><h1>Дом в Южном Тироле</h1>
+<p id="summary">Rein in Taufers. 63 рабочих фото и 13 отложенных. Без 3D-эталона.</p></div>
+<div class="tools"><div class="switch" id="angles"><button data-angle="iso" aria-pressed="true">Общий вид</button><button data-angle="front">Фасад</button><button data-angle="top">Сверху</button></div>
+<button id="reset" title="Вернуть исходный ракурс" aria-label="Вернуть исходный ракурс">↺</button><button class="expand" id="expand" aria-label="Развернуть модели" title="Развернуть модели">⛶</button></div></header>
+<section id="workspace" aria-label="Сравнение 3D-моделей">
+<div class="deck" id="deck">
+<canvas id="orbit" tabindex="0" aria-label="Поверните модели мышью или стрелками. Клавиши плюс и минус для масштаба"></canvas>
+<div class="names"><span class="badge a">Без DA3</span><span class="badge b">С DA3</span></div>
+<span id="spinHelp">Загрузка геометрии…</span>
+<div class="zoom"><button aria-label="Увеличить" id="plus">+</button><button aria-label="Уменьшить" id="minus">−</button></div>
+<button class="close" id="collapse" hidden aria-label="Свернуть">×</button>
 </div>
-<section id="test"><span class="tag">01 &nbsp; / &nbsp; Отложенные ракурсы</span><h2>Совпадают ли углы на другом снимке?</h2>
-<div class="stat"><div><b>63 + 13</b>рабочих и отложенных кадров</div><div><b>52</b>наблюдения на 11 фото</div><div><b>1,03 px</b>медианная ошибка</div><div><b>2,25 px</b>90-й процентиль</div></div>
-<div class="grid"><article><h3>Как построен дом</h3><p>Для опыта выбран дом с эркерами рядом с церковью. Из 76 снимков отложили каждый шестой, начиная с четвёртого. В COLMAP передали 63 изображения без EXIF. SIFT, сопоставление всех пар, триангуляция и совместная оптимизация дали положения камер и общую калибровку.</p>
-<p>На шести видах агент вручную отметил 32 проекции концов конька и углов свеса. Подобрал симметричную двускатную крышу по ошибке проекции. По порогам, углам и выпрямленным фасадам задал стены, проёмы и выступы. Скрипт построения читает RGB и параметры камер. Облако SfM осталось внутри оценки камер и последующих проверок.</p></article>
-<article><h3>Что проверялось</h3><p>После фиксации модели агент оценил позы 13 новых камер методом PnP и RANSAC по фоновым точкам. Исключил сферу вокруг дома радиусом 1,4 ширины крыши. Камеры и геометрия рабочей серии остались неизменными.</p>
-<p>Тот же агент разметил видимые ориентиры до просмотра наложений. Измерил расстояние до проекции на сетке 1600 × 1067. На кадрах 355 и 361 нет пригодных ориентиров. Соседние виды сняты в одном полёте, разметка не независимая.</p>
-<table><thead><tr><th>Ориентир</th><th>Число</th><th>Медиана</th><th>P90</th></tr></thead><tbody><tr><td>Крыша</td><td>44</td><td>1,12 px</td><td>2,28 px</td></tr><tr><td>Пороги дверей</td><td>8</td><td>0,70 px</td><td>0,99 px</td></tr></tbody></table></article></div>
-<div class="note"><b>Границы проверки.</b> В глубине ниш, форме эркеров, окнах правой стены и основании на склоне есть допущения. На кадре 379 особенно хорошо видно, где модель уходит под землю. Окружение и перекрывающие объекты в модель не входят. Это составная архитектурная модель без сертификации LoD3 и независимого эталона в метрах.</div>
-<details><summary>Все отложенные кадры и невязки</summary><div class="scroll"><table id="records"><thead><tr><th>Кадр</th><th>Фон, точек</th><th>Медиана фона</th><th>На доме</th><th>Медиана дома</th><th>Максимум</th></tr></thead><tbody></tbody></table></div></details></section>
-<section id="depth"><span class="tag">02 &nbsp; / &nbsp; Отдельный опыт после фиксации модели</span><h2>Что добавляет Depth Anything 3?</h2>
-<div class="grid"><article><h3>Оценка глубины в промежутках между точками</h3>
-<p>DA3-Small получил шесть фрагментов 504 × 504 из рабочей серии по одному и совместно. Для проверки отобрали 529 наблюдений 371 пространственной точки в области дома. Эталоном для сравнения служит глубина SfM в системе камеры, у неё тоже есть погрешность.</p>
-<p>По очереди скрывали глубину выбранной точки и её соседей в заданном радиусе. В первом варианте усредняли глубины четырёх ближайших оставшихся точек с весами 1/d². Во втором и третьем усредняли с теми же весами отношения глубины SfM к прогнозу DA3, затем умножали результат на прогноз DA3 в проверяемой точке.</p>
-<p class="hint">AbsRel — среднее |оценка − глубина SfM| / глубина SfM. Чем меньше, тем лучше. Радиус меняет доступность опор, обучать сеть заново не нужно.</p></article>
-<article class="box"><h3>Ошибка глубины, AbsRel</h3><div id="radii" class="choice"></div><div class="bars" id="bars"></div><p id="obs" class="hint"></p><p>При радиусе 32 px многовидовой вариант улучшил результат на четырёх из шести кадров. На двух кадрах ошибка выросла. Однокадровый вариант в среднем ухудшил результат.</p></article></div>
-<details><summary>Как интерпретировать результат</summary><p>Это сравнение на реконструированных точках, смещённое к хорошо различимым деталям. Оно не измеряет глубину гладких поверхностей, качество окон или способность агента собирать здания. Наблюдения одной точки повторяются в разных видах. Радиусы изучались в ходе анализа. При 64 px исключены девять наблюдений с недостаточным числом опор. Даже при 0 px сама проверяемая точка исключается.</p><p>В отдельной проверке с фиксированным разбиением по ID треков на четырёх кадрах с достаточным числом опор обычная интерполяция дала 0,70%, DA3 по одному виду с единым множителем на кадр — 2,14%, по шести одновременно — 1,41%. Поэтому польза зависит и от способа совмещения с опорными точками.</p></details>
+<div class="bar"><div class="switch" id="layout"><button data-v="both" aria-pressed="true">Рядом</button><button data-v="plain">Без DA3</button><button data-v="depth">С DA3</button></div>
+<div class="checks"><label><input id="points" type="checkbox">Точки</label><label><input id="line" type="checkbox">Рёбра</label><label><input id="grid" type="checkbox" checked>Сетка</label><label><input id="cams" type="checkbox">Камеры</label></div>
+<small id="hint" aria-live="polite">Общие ракурс и масштаб.</small></div>
 </section>
-<section id="scale"><span class="tag">03 &nbsp; / &nbsp; Геометрия</span><h2>Откуда берётся масштаб</h2>
-<div class="grid"><article><div class="eq">u ∼ K R (X − C)</div><p>У одной камеры пиксель задаёт луч. Каждая видимая точка может находиться на разной глубине вдоль своего луча. Увеличить всё вдвое и отнести вдвое дальше — лишь один из вариантов неоднозначности.</p></article>
-<article><div class="eq">K R (sX − sC) = s K R (X − C)</div><p>При совместном масштабировании сцены и траектории камер перспективное деление убирает s. С достаточным параллаксом и хорошей калибровкой восстанавливаются пропорции. Для метров нужна хотя бы одна реальная длина, например расстояние между камерами. <a href="https://cvgl.stanford.edu/teaching/cs231a_winter1415/lecture/lecture7_perspective_SFM_notes.pdf#page=6">Геометрия SfM, Stanford</a>.</p></article></div></section>
-<footer>Фотографии © Shahriar Shahrabi, Rein in Taufers, 14.07.2020. <a href="https://github.com/IRCSS/Tyrol-Church-Photogrammetry-Dataset">Исходная серия</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Изменения включают кадрирование, масштабирование, разметку и проекции. Модель создана по фотографиям.<br>
-Методы и данные — <a href="https://huggingface.co/depth-anything/DA3-SMALL">DA3-Small</a>, <a href="https://arxiv.org/html/2511.10647v1#S3.T1">статья DA3</a>, <a href="landmarks.csv" download>точки проверки (CSV)</a>, <a href="results.json" download>метрики (JSON)</a>. Просмотр 3D с помощью Three.js r149, MIT.</footer>
-</main>
-<script src="../viewer/three.min.js"></script>
-<script src="data.js"></script>
-<script src="app.js"></script>
+<section class="measure"><h2>Сравнение результатов</h2><div class="scroll"><table id="numbers"><thead></thead><tbody></tbody></table></div>
+<p class="aside" id="scale"></p></section>
+<section id="photos">
+<div class="split"><h2>Проверка по фотографиям</h2><div id="subset" class="switch"><button data-set="test" aria-pressed="true">Отложенные</button><button data-set="train">Рабочие</button></div></div>
+<div class="inspect"><div class="left">
+<div id="photo" class="photo"><div id="crop"><img id="rgb" alt="Исходная фотография"><canvas id="overlay"></canvas><svg id="annotation" xmlns="http://www.w3.org/2000/svg"></svg></div>
+<button id="uncrop" title="Показать целый снимок">Весь кадр</button>
+<button id="pop" class="expand" aria-label="Увеличить фото">⛶</button>
+<div id="photoError" hidden>Не удалось открыть снимок. Выберите другой кадр.</div></div>
+<div class="tools under"><div class="switch" id="layer"><button data-src="rgb">Фото</button><button data-src="plain" aria-pressed="true">Без DA3</button><button data-src="depth">С DA3</button></div>
+<label id="fade">Модель <input type="range" id="blend" value="64" min="0" max="100" aria-label="Непрозрачность модели"></label>
+<label id="ann"><input type="checkbox" id="marks" checked>Разметка</label></div></div>
+<aside><div class="split"><h3 id="caption">Кадр</h3><div class="step"><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Далее">→</button></div></div>
+<div id="strip"></div><div id="iou"></div>
+<svg id="plan" viewBox="0 0 340 184" aria-label="Положения камер в плане"></svg>
+<p class="aside" id="pose"></p></aside></div>
+<p class="aside" id="explain"></p></section>
+<section id="method"><h2>Как получены модели</h2>
+<div id="notes" class="two"></div>
+<details><summary>Снимки, камеры и проверка контуров</summary>
+<p>Снимки разделили до реконструкции. Два отдельных агента получили один и тот же набор рабочих фотографий без EXIF и XMP. Готовых поз, GPS, геометрии прошлых моделей, проверочных снимков и эталона на входе не было. Каждый запуск использовал собственную базу признаков SIFT, COLMAP и самокалибровку SIMPLE_RADIAL. Для серии из Тироля использованы по пять соседних кадров с каждой стороны и дополнительные пары каждого шестого кадра. На двух отложенных фотографиях дом виден недостаточно для разметки.</p>
+<p>Во второй ветке <a href="https://huggingface.co/depth-anything/DA3-SMALL">Depth Anything 3 Small</a> обрабатывала те же фотографии группами до 10 кадров. Относительные глубины согласовали с точками SfM по медиане отношений глубин. При слиянии оставили точки с подтверждением минимум в двух из шести соседних видов при допуске 3%. В режиме «Точки» видны разреженные точки COLMAP и отдельное плотное облако DA3, ограниченные окрестностями моделей. Для показа выбрано до 95 тысяч точек. Плотность сама по себе не показывает точность.</p>
+<p>Проверочные камеры локализованы отдельно для каждой ветки методом PnP с RANSAC по точкам рабочей реконструкции. Признаки в полосе примерно по 12 пикселей с каждой стороны размеченной границы исключены. Эти позы служат только для проверки. Ошибка PnP описывает совпадение опорных точек. Она не измеряет точность здания.</p>
+<p>IoU — площадь пересечения силуэта модели с размеченным силуэтом здания, делённая на площадь их объединения внутри кадра. Маски построены по фото вручную до просмотра результатов, часть перекрытий исключена. Обводка приближённая, особенно для удалённых фрагментов. В таблице указана медиана по размеченным кадрам. Оконные детали и масштаб в метрах по этой величине проверить нельзя.</p>
+<p>Для каждого режима есть одна независимая интерпретация здания. У агентов различаются и решения о детализации. Небольшая разница между результатами сама по себе не устанавливает эффект DA3. Состав предобучения моделей не проверялся.</p>
+</details>
+
+<div class="links"><a href="pair/plain.glb" download="rein-without.glb">Без DA3 · GLB ↓</a><a href="pair/depth.glb" download="rein-with.glb">С DA3 · GLB ↓</a><a href="pair/data.json">Данные и позы · JSON</a><a href="pair/run.zip" download>Код и разметка ↓</a><a href="previous.html">Прежняя версия</a></div>
+</section>
+<footer>Фотографии © Shahriar Shahrabi, Rein in Taufers, 2020. <a href="https://github.com/IRCSS/Tyrol-Church-Photogrammetry-Dataset">Исходная серия</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Изображения уменьшены, добавлены контуры и проекции.</footer></main>
+<dialog id="modal"><button id="done" aria-label="Закрыть">×</button><div id="large"></div></dialog>
 </body></html>

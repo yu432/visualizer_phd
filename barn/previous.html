@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Barn · Реконструкция LoD3 по 32 фотографиям</title>
+<meta name="description" content="Реконструкция Barn по 32 фотографиям с масштабом по одной длине. Отдельный запуск DA3-Small и проверка на трёх дополнительных фото.">
+<meta property="og:image" content="https://yu432.github.io/visualizer_phd/barn/Barn.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="../viewer/three.min.js"></script>
+<script defer src="box/viewer.js"></script>
+<script defer src="box/page.js"></script>
+<link rel="stylesheet" href="cameras.css?v=2">
+<script defer src="box/cameras.js"></script>
+</head>
+<body><div style="padding:12px;text-align:center;background:#172738;color:white">Архив эксперимента · <a href="./" style="color:#97daff">К сравнению двух агентов</a></div>
+<main>
+<nav><a href="../#barn">← Все сцены</a><span>Tanks and Temples / Barn</span><a href="#cameras" class="map-link">Карта съёмки</a><a href="#openings" class="pdf">Проверка проёмов</a></nav>
+<header>
+<h1>Barn · Реконструкция с одним известным размером</h1>
+<p>COLMAP восстановил положения камер по 32 фотографиям. Масштаб задали по одной длине из лазерного скана. Эталонные позы камер, матрица совмещения со сканом и GPS в этом расчёте не использованы.</p>
+</header>
+<section class="experiment" aria-label="Интерактивное сравнение геометрии">
+ <div class="visual">
+  <div id="stage">
+   <img src="Barn.png" id="poster" alt="Модель Barn с двумя пересекающимися двускатными крышами, входной нишей и световыми люками">
+   <canvas tabindex="0" aria-label="Трёхмерная сцена. Для вращения используйте стрелки, для масштаба плюс и минус."></canvas>
+   <div class="modes" role="group" aria-label="Слой в окне просмотра">
+    <button data-mode="da3" aria-pressed="true">DA3</button><button data-mode="detailed">Ручная модель</button><button data-mode="envelope">Стены и крыша</button>
+   </div>
+   <div class="tools">
+    <button id="reset" title="Исходный ракурс" aria-label="Исходный ракурс">↺</button>
+    <button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button>
+   </div>
+   <div class="directions"><button id="plan" aria-pressed="false">Вид сверху</button><button id="entrance" aria-pressed="false">Вход</button></div>
+   <div id="status" role="status">Загрузка модели…</div>
+  </div>
+  <div class="caption"><strong id="current">DA3-Small + COLMAP</strong><span id="legend"></span></div>
+ </div>
+ <div class="results" id="manual" hidden>
+  <h2>Откуда взялись метры</h2>
+  <p>Из скана взяли длину наибольшей стороны ограничивающей коробки. Ширину и высоту получили из пропорций ручной модели, сохранённой в прошлом опыте.</p>
+  <table aria-label="Размеры с выступами">
+  <thead><tr><th>Габарит</th><th>В модели</th><th>В метрах</th></tr></thead>
+  <tbody><tr><td>Длина · задана</td><td>4,325</td><td><strong>19,657</strong></td></tr>
+  <tr><td>Ширина</td><td>2,623</td><td>11,92</td></tr>
+  <tr><td>Высота</td><td>1,240</td><td>5,64</td></tr></tbody></table>
+  <p><strong>19,657 / 4,325 ≈ 4,545 м</strong> на единицу модели.</p>
+  <p class="tip">Длина зависит от фильтрации и выступов на скане. Округление до миллиметра показывает ход расчёта. Точность измерения неизвестна.</p>
+  <p class="tip">Вращайте модель мышью или пальцем. Выберите DA3, чтобы увидеть независимый расчёт без ручной модели.</p>
+ </div>
+ <div class="results" id="automatic">
+  <h2>Размеры по облаку DA3</h2>
+  <p>Расчёт с нуля по 32 снимкам и одной длине. COLMAP оценил позы по фото. DA3-Small дала относительные глубины. Ручная модель и её размеры в этот расчёт не поступали.</p>
+  <table aria-label="Размеры облака DA3">
+  <thead><tr><th>Габарит</th><th>В облаке</th><th>В метрах</th></tr></thead>
+  <tbody><tr><td>Длина · задана</td><td>4,393</td><td><strong>19,657</strong></td></tr>
+  <tr><td>Ширина</td><td>2,566</td><td>11,48</td></tr>
+  <tr><td>Высота</td><td>1,122</td><td>5,02</td></tr></tbody></table>
+  <p><strong>19,657 / 4,393 ≈ 4,475 м</strong> на единицу облака.</p>
+  <p class="tip">При изменении порога отсечения крайних точек высота меняется от 4,85 до 5,28 м. Это чувствительность к обработке. Истинная высота неизвестна.</p>
+  <p class="tip"><a href="#protocol">Как выделено здание</a> · <a href="box/auto.json">Результаты JSON</a></p>
+ </div>
+</section>
+<section id="cameras" aria-labelledby="cam-title">
+ <h2 id="cam-title">Ручная модель с позиции каждой камеры</h2>
+ <p>Выберите камеру и переключайтесь между фото и проекцией модели LoD3. Ракурс и масштаб сохраняются. Сектор на плане показывает угол обзора, пунктир — направление взгляда.</p>
+ <div class="cam-pair">
+  <div class="cam-map">
+   <svg viewBox="-22 -19 43 36" role="group" aria-label="Вид сверху. Положения и направления 32 камер" id="cam-plan">
+    <defs>
+     <pattern id="cam-grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2V0H2" fill="none" stroke="#314054" stroke-width=".07"/></pattern>
+     <linearGradient id="cam-beam"><stop stop-color="#ffc265" stop-opacity=".4"/><stop offset="1" stop-color="#ffc265" stop-opacity=".09"/></linearGradient>
+    </defs>
+    <rect x="-22" y="-19" width="43" height="36" fill="url(#cam-grid)"/>
+    <polyline id="cam-route" fill="none" stroke="#65819c" stroke-width=".1"/>
+    <g id="cam-roof" stroke="#b2c4d7" stroke-width=".1" stroke-linejoin="round"></g>
+    <g id="cam-sector" stroke="#ffc265" stroke-width=".11">
+     <path id="cam-fov" fill="url(#cam-beam)"/>
+     <line x2="16" stroke-dasharray=".42 .32" stroke-width=".16"/>
+    </g>
+    <g id="cam-markers"></g>
+    <path d="M12.8 13.4v.5h5v-.5" fill="none" stroke="#c7d5e5" stroke-width=".13"/>
+    <text x="15.3" y="12.85" fill="#c7d5e5" font-size="1.1" text-anchor="middle">5 м</text>
+   </svg>
+   <div class="cam-data"><span>План здания</span><span id="cam-info"></span></div>
+  </div>
+  <div id="cam-slot">
+   <div id="cam-view">
+    <button type="button" id="cam-enlarge" aria-label="Увеличить кадр">
+     <img id="cam-shot" width="1920" height="1080" alt="">
+     <img id="cam-model" width="1920" height="1080" alt="" hidden>
+     <svg id="cam-overlay" viewBox="0 0 1920 1080" aria-hidden="true" hidden>
+      <defs><path id="cam-edges" fill="none" stroke-linecap="round" stroke-linejoin="round"/></defs><use href="#cam-edges" stroke="#0c2639" stroke-opacity=".8" stroke-width="6"/>
+      <use href="#cam-edges" stroke="#3affef" stroke-opacity="1" stroke-width="3"/>
+     </svg>
+     <span class="cam-expand" aria-hidden="true">⤢</span>
+    </button>
+    <span id="cam-error" role="status" hidden>Не удалось открыть кадр</span>
+    <div class="cam-toolbar">
+     <div class="cam-step">
+     <button id="cam-prev" aria-label="Предыдущий кадр">‹</button>
+     <strong id="cam-count" aria-live="polite">Загрузка…</strong>
+     <button id="cam-next" aria-label="Следующий кадр">›</button>
+     </div>
+     <div id="cam-modes" role="group" aria-label="Вид с выбранной камеры">
+      <button data-source="shot" aria-pressed="true" aria-keyshortcuts="1" title="Исходное фото (1)">Фото</button>
+      <button data-source="model" aria-pressed="false" aria-keyshortcuts="2" title="Модель LoD3 (2)">Модель</button>
+     </div>
+     <button id="cam-lines" aria-pressed="false">Контуры LoD3</button>
+     <button id="cam-close" aria-label="Закрыть увеличенный кадр">×</button>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="cam-strip" role="group" aria-label="Все 32 снимка по порядку"></div>
+ <p class="tip">Клавиши 1 и 2 переключают виды, ← и → листают кадры. Нажмите на изображение, чтобы увеличить его. Бирюзовые контуры показывают границы модели.</p>
+ <dialog id="cam-dialog" aria-label="Сравнение с позиции камеры Barn"></dialog>
+</section>
+<section id="openings">
+ <h2>Проверка на трёх дополнительных кадрах</h2>
+ <p>Кадры 041, 131 и 171 не входили в исходные 32 снимка. Их положения рассчитали заново методом PnP с RANSAC по точкам локальной реконструкции COLMAP. Области четырёх проверяемых контуров с запасом исключили из оценки поз.</p>
+ <div class="key"><span>Проекция модели</span><span>Ручной контур</span></div>
+ <div class="photos">
+  <a href="box/door.jpg"><img src="box/door.jpg" alt="Дверь на кадре 131"><strong>Дверь <b>94,0%</b></strong><small>Кадр 131</small></a>
+  <a href="box/t171.jpg"><img src="box/t171.jpg" alt="Ниша на кадре 171"><strong>Вход <b>95,3%</b></strong><small>Кадр 171</small></a>
+  <a href="box/t41.jpg"><img src="box/t41.jpg" alt="Южный люк на кадре 041"><strong>Южный люк <b>84,3%</b></strong><small>Кадр 041</small></a>
+  <a href="box/t131.jpg"><img src="box/t131.jpg" alt="Северный люк на кадре 131"><strong>Северный люк <b>85,9%</b></strong><small>Кадр 131</small></a>
+ </div>
+ <p>IoU — площадь пересечения контуров, делённая на площадь их объединения. Эта проверка показывает, насколько хорошо совпадают проекции. При одинаковом масштабировании дома и смещений камер пиксели не изменятся, поэтому подтвердить длину в метрах так нельзя.</p>
+</section>
+<section class="finding" id="protocol">
+ <h2>Два способа восстановить форму</h2>
+ <p><strong>DA3-Small и COLMAP.</strong> В отдельном запуске использованы только 32 снимка и один габарит. По соответствиям на снимках COLMAP оценил позы и разреженные 3D-точки. Для каждого кадра взяли медиану отношений глубин этих точек к прогнозам DA3. Точку оставляли, если глубина согласовалась хотя бы с двумя из шести соседних видов с допуском 3%. Оси здания оценили по прямым линиям на фотографиях.</p>
+ <p>Внутри контура съёмки определили уровень земли и выделили крупнейшую связную группу точек над ней. Отсекли по 0,5% крайних точек в плане и верхние 0,5% по высоте. Полученный длинный габарит приравняли к 19,657 м. Для просмотра оставили 150 тысяч точек вместе с небольшой окрестностью здания.</p>
+ <p><strong>Почему важна фильтрация.</strong> Если искать связную область только в плане, в неё попадают и точки, висящие над крышей. При одинаковом шаге сетки высота получается 8,96 м. При связности в трёх измерениях она составляет 5,02 м. Настройки выбирались после просмотра облака. <a href="box/auto_planar.json">Расчёт в плане</a> · <a href="box/auto.json">Расчёт в 3D</a> · <a href="box/Barn-DA3-code.zip" download>Скачать код</a>.</p>
+ <p><strong>Ручная модель.</strong> Форму Barn заново собрали в относительных единицах. Контрольные суммы четырёх вариантов совпали с зафиксированными ранее. В раннем исследовании агент видел скан. Разметка проёмов осталась прежней. Масштаб пересчитан без эталонной траектории, но эту проверку нельзя считать слепой.</p>
+</section>
+<details><summary>Расчёт единственного габарита</summary>
+ <p>Скрипт извлекает из Barn.ply одно число. Уровень земли оценён по наиболее заполненному интервалу высот шириной 5 см в нижней трети точек. Выше земли на 50 см строится сетка с шагом 10 см. Сохраняется крупнейшая связная область из ячеек минимум с восемью точками.</p>
+ <p>Вокруг этой области строится прямоугольник минимальной площади в плане. Из двух его сторон и вертикального размаха берётся максимум. Результат может учитывать выступы и остаточные точки. В реконструкцию не передаются координаты, ориентация и другие размеры коробки. <a href="box/extract_length.py" download>Скачать скрипт расчёта</a>.</p>
+ <p>Эталонный скан использован только для этого габарита. На странице нет оценки точности в сантиметрах. <a href="archive.html">Прежний эксперимент с привязкой по эталонным камерам</a> сохранён для сравнения.</p>
+</details>
+<section class="files">
+ <h2>Материалы эксперимента</h2>
+ <div><a href="box/Barn.glb" download>Модель GLB ↓</a><a href="box/Barn.city.json" download>CityJSON ↓</a><a href="box/metrics.json">Метрики JSON</a><a href="box/openings.json">Контуры JSON</a><a href="archive.html">Архив с эталонными позами</a></div>
+</section>
+<footer>Сцена Barn · Knapitsch et al., <a href="https://www.tanksandtemples.org/download/">Tanks and Temples</a>, 2017. Фотографии уменьшены и размечены. По лазерному скану вычислен один габарит. <a href="https://www.tanksandtemples.org/license/">CC BY 4.0</a>.</footer>
+</main></body></html>
