@@ -1,0 +1,42 @@
+{
+  "inputs": [
+    "fuse32.npz",
+    "image_axes.npy",
+    "length.txt"
+  ],
+  "label": "DA3-Small + local COLMAP. No manual mesh, no GPS or benchmark poses.",
+  "length_m": 19.656988,
+  "scale_m_per_unit": 4.4745397518511,
+  "box_units": [
+    4.39307483900841,
+    2.5808878190146243,
+    2.003270025825567
+  ],
+  "box_m": [
+    19.656988,
+    11.548285141249222,
+    8.96371136424828
+  ],
+  "points_fused": 1423798,
+  "points_above_ground": 685025,
+  "points_displayed": 0,
+  "trim": 0.005,
+  "trim_sensitivity_m": {
+    "0.001": [
+      19.656988,
+      14.528621739246,
+      9.209456032394495
+    ],
+    "0.005": [
+      19.656988,
+      11.54828514124922,
+      8.96371136424828
+    ],
+    "0.01": [
+      19.656988,
+      11.451104452233457,
+      8.870749732697671
+    ]
+  },
+  "component_dimension": 2
+}

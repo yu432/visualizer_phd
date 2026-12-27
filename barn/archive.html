@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Архив · Barn · Реконструкция LoD3 по 32 фотографиям</title>
+<meta name="description" content="Сравнение 3D-модели Barn с лазерным сканом и Depth Anything 3 Small. Вращайте здание, изучайте ошибки и проверяйте проёмы на дополнительных фотографиях.">
+<meta property="og:image" content="https://yu432.github.io/visualizer_phd/barn/Barn.png">
+<link rel="stylesheet" href="style.css">
+<script defer src="../viewer/three.min.js"></script>
+<script defer src="viewer.js"></script>
+<script defer src="page.js"></script>
+<link rel="stylesheet" href="cameras.css?v=2">
+<script defer src="cameras.js?v=2"></script>
+</head>
+<body>
+<main>
+<nav><a href="../#scenes">← Все сцены</a><span>Tanks and Temples / Barn</span><a href="#cameras" class="map-link">Карта съёмки</a><a href="report.pdf" class="pdf">Отчёт PDF ↗</a></nav>
+<header>
+<h1>Barn · Архив сравнения со сканом</h1>
+<p><strong>В этой версии использовались эталонные позы.</strong> При совмещении 32 поз локального COLMAP с опубликованными позами, привязанными к скану, получен масштаб 4,452 м на единицу модели. Он относится только к прежнему протоколу. <a href="./">Перейти к опыту с одним габаритом →</a></p>
+<p>По 32 наземным снимкам и позам камер агент построил замкнутую модель здания. После привязки масштаба по эталонной траектории камер медиана расстояний до лазерного скана составила <strong>2,70&nbsp;см</strong>, а F1 при допуске 10 см достиг <strong>91,5%</strong>.</p>
+</header>
+<section class="experiment" aria-label="Интерактивное сравнение геометрии">
+ <div class="visual">
+  <div id="stage">
+   <img src="Barn.png" id="poster" alt="Модель Barn с двумя пересекающимися двускатными крышами, входной нишей и световыми люками">
+   <canvas tabindex="0" aria-label="Трёхмерная сцена. Для вращения используйте стрелки, для масштаба плюс и минус."></canvas>
+   <div class="modes" role="group" aria-label="Слой в окне просмотра">
+    <button data-mode="model" aria-pressed="true">Модель</button><button data-mode="da">DA3</button><button data-mode="scan">Скан</button><button data-mode="error">Ошибка</button>
+   </div>
+   <div class="tools">
+    <button id="reset" title="Исходный ракурс" aria-label="Исходный ракурс">↺</button>
+    <button id="plus" aria-label="Приблизить">+</button><button id="minus" aria-label="Отдалить">−</button>
+   </div>
+   <div class="directions"><button id="plan" aria-pressed="false">Вид сверху</button><button id="entrance" aria-pressed="false">Вход</button></div>
+   <div id="status" role="status">Загрузка модели…</div>
+  </div>
+  <div class="caption"><strong id="current">Полная модель LoD3</strong><span id="legend"></span></div>
+ </div>
+ <div class="results">
+  <div class="top"><h2>F1 по поверхности</h2>
+   <div class="cutoffs" role="group" aria-label="Допуск в сантиметрах">
+    <button data-cut="0.05">5 см</button><button data-cut="0.1" aria-pressed="true">10 см</button><button data-cut="0.2">20 см</button>
+   </div>
+  </div>
+  <div id="methods"></div>
+  <div class="detail" aria-live="polite" id="stats"></div>
+  <p class="tip">Выберите строку, чтобы увидеть результат с того же ракурса. Перетаскивайте сцену для вращения, меняйте масштаб колёсиком или двумя пальцами.</p>
+ </div>
+</section>
+<section id="cameras" aria-labelledby="cam-title">
+ <h2 id="cam-title">Barn с позиции каждой камеры</h2>
+ <p>Выберите камеру и переключайтесь между фото, моделью LoD3 и лазерным сканом (GT). Ракурс и масштаб сохраняются. Сектор на плане показывает угол обзора, пунктир — направление взгляда.</p>
+ <div class="cam-pair">
+  <div class="cam-map">
+   <svg viewBox="-22 -19 42 35" role="group" aria-label="Вид сверху. Положения и направления 32 камер" id="cam-plan">
+    <defs>
+     <pattern id="cam-grid" width="2" height="2" patternUnits="userSpaceOnUse"><path d="M0 2V0H2" fill="none" stroke="#314054" stroke-width=".07"/></pattern>
+     <linearGradient id="cam-beam"><stop stop-color="#ffc265" stop-opacity=".4"/><stop offset="1" stop-color="#ffc265" stop-opacity=".09"/></linearGradient>
+    </defs>
+    <rect x="-22" y="-19" width="42" height="35" fill="url(#cam-grid)"/>
+    <polyline id="cam-route" fill="none" stroke="#65819c" stroke-width=".1"/>
+    <g id="cam-roof" stroke="#b2c4d7" stroke-width=".1" stroke-linejoin="round"></g>
+    <g id="cam-sector" stroke="#ffc265" stroke-width=".11">
+     <path id="cam-fov" fill="url(#cam-beam)"/>
+     <line x2="16" stroke-dasharray=".42 .32" stroke-width=".16"/>
+    </g>
+    <g id="cam-markers"></g>
+    <path d="M12.8 13.4v.5h5v-.5" fill="none" stroke="#c7d5e5" stroke-width=".13"/>
+    <text x="15.3" y="12.85" fill="#c7d5e5" font-size="1.1" text-anchor="middle">5 м</text>
+   </svg>
+   <div class="cam-data"><span>План здания</span><span id="cam-info"></span></div>
+  </div>
+  <div id="cam-slot">
+   <div id="cam-view">
+    <button type="button" id="cam-enlarge" aria-label="Увеличить кадр">
+     <img id="cam-shot" width="1920" height="1080" alt="">
+     <img id="cam-model" width="1920" height="1080" alt="" hidden>
+     <img id="cam-gt" width="1920" height="1080" alt="" hidden>
+     <svg id="cam-overlay" viewBox="0 0 1920 1080" aria-hidden="true" hidden>
+      <defs><path id="cam-edges" fill="none" stroke-linecap="round" stroke-linejoin="round"/></defs><use href="#cam-edges" stroke="#0c2639" stroke-opacity=".8" stroke-width="6"/>
+      <use href="#cam-edges" stroke="#3affef" stroke-opacity="1" stroke-width="3"/>
+     </svg>
+     <span class="cam-expand" aria-hidden="true">⤢</span>
+    </button>
+    <span id="cam-error" role="status" hidden>Не удалось открыть кадр</span>
+    <div class="cam-toolbar">
+     <div class="cam-step">
+     <button id="cam-prev" aria-label="Предыдущий кадр">‹</button>
+     <strong id="cam-count" aria-live="polite">Загрузка…</strong>
+     <button id="cam-next" aria-label="Следующий кадр">›</button>
+     </div>
+     <div id="cam-modes" role="group" aria-label="Вид с выбранной камеры">
+      <button data-source="shot" aria-pressed="true" aria-keyshortcuts="1" title="Исходное фото (1)">Фото</button>
+      <button data-source="model" aria-pressed="false" aria-keyshortcuts="2" title="Модель LoD3 (2)">Модель</button>
+      <button data-source="gt" aria-pressed="false" aria-keyshortcuts="3" title="Лазерный скан (3)">GT</button>
+     </div>
+     <button id="cam-lines" aria-pressed="false">Контуры LoD3</button>
+     <button id="cam-close" aria-label="Закрыть увеличенный кадр">×</button>
+    </div>
+   </div>
+  </div>
+ </div>
+ <div id="cam-strip" role="group" aria-label="Все 32 снимка по порядку"></div>
+ <p class="tip">Клавиши 1, 2 и 3 переключают виды, ← и → листают кадры. Нажмите на изображение, чтобы увеличить его. Бирюзовые контуры показывают границы модели. Низ скана обрезан по границе области оценки, чтобы исключить землю.</p>
+ <dialog id="cam-dialog" aria-label="Сравнение с позиции камеры Barn"></dialog>
+</section>
+<section class="finding">
+ <h2>Что даёт детализация</h2>
+ <p id="conclusion">При допуске 10 см стены и крыша уже дают 91,2% F1. Детальная модель добавляет 0,3 п. п. Для оценки проёмов нужна отдельная проверка.</p>
+ <p>Агент выбрал углы по фотографиям, сопоставил их между ракурсами и задал плоскости стен и крыш. DA3-Small обрабатывал те же кадры независимо. Разница между методами не измеряет вклад AstraLOD3.</p>
+</section>
+<section id="openings">
+ <h2>Совпадают ли проёмы с фотографиями?</h2>
+ <p>На трёх кадрах за пределами исходных 32 сравнили проекцию модели с контурами, которые агент отметил на фото. IoU показывает, какую долю общей площади занимает пересечение двух контуров.</p>
+ <div class="key"><span>Проекция модели</span><span>Разметка на фото</span></div>
+ <div class="photos">
+  <a href="door.jpg"><img src="door.jpg" alt="Контуры двери на кадре 131"><strong>Дверь <b>96%</b></strong><small>Кадр 131</small></a>
+  <a href="t171.jpg"><img src="t171.jpg" alt="Контуры входной ниши на кадре 171"><strong>Вход <b>96%</b></strong><small>Кадр 171</small></a>
+  <a href="t41.jpg"><img src="t41.jpg" alt="Южный световой люк на кадре 041"><strong>Южный люк <b>75%</b></strong><small>Кадр 041</small></a>
+  <a href="t131.jpg"><img src="t131.jpg" alt="Северный световой люк на кадре 131"><strong>Северный люк <b>84%</b></strong><small>Кадр 131</small></a>
+ </div>
+ <p>Глубина боковых проходов остаётся неопределённой. Условные поверхности внутри них дали медиану <strong>53,5 см</strong> до скана. Для стен она составила 2,9 см. У открытого прохода сплошной поверхности может вообще не быть.</p>
+</section>
+<details>
+ <summary>Методика, ограничения и все метрики</summary>
+ <p>Для каждой из 32 камер заранее построены два вида 1920 × 1080 по одной позе COLMAP с учётом радиального искажения объектива. «Модель» показывает проекцию треугольников LoD3. «GT» показывает цветные точки лазерного скана в области оценки до прореживания (9,92 млн точек). В каждой проекции учитывается глубина. Тёмный фон на GT обозначает участки без точек, включая отсечённую землю. Высота камеры отсчитана от основания модели. Это те же ракурсы, что использовались при реконструкции. Проверка на дополнительных снимках приведена в <a href="#openings">разделе о проёмах</a>.</p>
+ <p>Снимки 001–187 с шагом 6. Калибровка и позы получены в COLMAP. Агент задал параметры конкретного здания по изображениям. Для проверки были зафиксированы четыре варианта геометрии. Скан использовался на этапе оценки. В раннем анализе сцены агент уже видел скан и точки SfM, поэтому опыт нельзя считать слепым.</p>
+ <p><strong>Откуда взялись метры.</strong> COLMAP восстановил относительные положения камер и форму сцены. После фиксации модели 32 центра камер совместили с соответствующими центрами из <a href="https://www.tanksandtemples.org/download/">Tanks and Temples</a>, переведёнными в систему лазерного скана через Barn_trans.txt. Для каждого запуска подбирали один масштаб, поворот и перенос (Sim(3)), без ICP. У ручной модели одна единица равна 4,452 м. Габариты с выступами составляют 19,26 × 11,68 × 5,52 м. Точность в сантиметрах оценивается после этой привязки.</p>
+ <p>Два миллиона точек на каждой оболочке распределены по площади без основания. Для всех методов применены одна область здания и воксель 5 см. В свободном 3D-просмотре показаны по 110 тыс. точек DA3 и 208 961 точка эталона. Все показатели рассчитаны до сокращения выборок для просмотра.</p>
+ <p>В варианте с COLMAP глубина DA3 масштабирована по разреженным соответствиям. При фильтрации требовалось подтверждение двух из шести соседних кадров с допуском 3%. Входные данные и порог здесь отличаются от <a href="../viewer/tnt-barn.html">опыта на 16 кадрах</a> и <a href="../viewer/tnt100-barn.html">опыта на 100 кадрах</a> с DA3-Giant, VGGT-Ω и DUSt3R.</p>
+ <p>Медиана и P90 описывают расстояния от модели к скану. Точность и полнота показывают долю точек в пределах допуска от модели к скану и в обратную сторону. F1 — их гармоническое среднее. Порог в таблице соответствует переключателю над диаграммой.</p>
+ <div class="scroll"><table><thead><tr><th>Метод</th><th>Медиана, см</th><th>P90, см</th><th>Точность</th><th>Полнота</th><th id="fhead">F1</th></tr></thead><tbody></tbody></table></div>
+ <p>CityJSON содержит один замкнутый объём, две двери и два кровельных окна. Решётки и экраны представлены панелями. Независимой разметки проёмов нет. Четыре примера не оценивают полноту их обнаружения. Результаты получены на одном здании.</p>
+</details>
+<section class="files">
+ <h2>Материалы эксперимента</h2>
+ <div><a href="report.pdf">Отчёт PDF ↗</a><a href="Barn.glb" download>Модель GLB ↓</a><a href="Barn.city.json" download>CityJSON ↓</a><a href="metrics.json">Метрики JSON</a><a href="views.json">Контуры JSON</a></div>
+</section>
+<footer>Сцена Barn · Knapitsch et al., <a href="https://www.tanksandtemples.org/download/">Tanks and Temples</a>, 2017.
+Использованы 32 исходных снимка и фрагменты <a href="https://huggingface.co/datasets/hongliu6/tanks_and_temples/tree/main">фотографий</a> с разметкой и обработанная выборка <a href="https://huggingface.co/datasets/ZipW/Training_TNT/tree/main">лазерного скана</a>. <a href="https://www.tanksandtemples.org/license/">Условия использования данных</a>.</footer>
+</main>
+</body>
+</html>

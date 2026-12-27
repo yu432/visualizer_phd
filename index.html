@@ -64,6 +64,7 @@
                color:#e8e8e8; padding-right:24px; }
   .barn-demo:hover { border-color:#6cb6ff; text-decoration:none; }
   .barn-demo img { width:224px; height:132px; object-fit:cover; }
+  .barn-demo img.rein-preview { object-fit:contain; background:radial-gradient(ellipse at center,#283949,#111d29); padding:3px 0; }
   .barn-demo strong { display:block; font-size:19px; margin-bottom:4px; }
   .barn-demo small { display:block; color:#b6c4d3; font-size:14px; }
   .barn-demo b { color:#85c6ff; margin-left:auto; font-size:15px; white-space:nowrap; }
@@ -83,11 +84,19 @@
   <a class="btn" href="data/summary.json">Числа (JSON)</a>
 </div>
 
-<a class="barn-demo" href="barn/">
+<a id="barn" class="barn-demo" href="barn/">
   <img src="barn/preview.jpg" alt="Трёхмерная модель Barn с входной нишей и люками">
   <span><strong>Barn · Реконструкция LoD3 по 32 фотографиям</strong>
-  <small>Медиана ошибки 2,70 см · F1 при 10 см 91,5%</small>
-  <small>Сравните модель агента, DA3-Small и лазерный скан в одном ракурсе.</small></span>
+  <small>Масштаб по одному габариту · без эталонных поз камер</small>
+  <small>Сравните облако DA3-Small и ручную модель. Проверьте проекции проёмов на дополнительных фото.</small></span>
+  <b>Открыть в 3D →</b>
+</a>
+
+<a id="rein" class="barn-demo" href="rein/">
+  <img class="rein-preview" src="rein/preview.png" alt="Дом в Южном Тироле с двускатной крышей, балконом и эркерами">
+  <span><strong>Южный Тироль · Дом в Rein in Taufers</strong>
+  <small>63 снимка для реконструкции · 13 для проверки</small>
+  <small>Без 3D-эталона · медиана ошибки проекции на 11 фото — 1,03 пикселя.</small></span>
   <b>Открыть в 3D →</b>
 </a>
 
