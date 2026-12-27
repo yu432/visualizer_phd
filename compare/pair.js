@@ -4,12 +4,16 @@ const path='pair/', labels={plain:'Без DA3',depth:'С DA3',gt:'Эталон'}
 const names=['plain','depth'],classes={plain:'a',depth:'b',gt:'ref'},fmt=(x,n=2)=>Number(x).toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n}),pct=x=>fmt(x*100,1)+'%',clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const activate=(id,field,value)=>{for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset[field]===value)};
 const ongroup=(id,field,cb)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{activate(id,field,b.dataset[field]);cb(b.dataset[field])});
-const get=async(p,type='json')=>{const r=await fetch(path+p);if(!r.ok)throw Error('Ошибка '+r.status+' при загрузке '+p);return r[type]()};
+const get=async(p,type='json')=>{const revision=['gt.bin','data.json','city.json'].includes(p)?'?v=full2':'';
+ const r=await fetch(path+p+revision);if(!r.ok)throw Error('Ошибка '+r.status+' при загрузке '+p);return r[type]()};
 let d,L,methods,frame,frames,ids,subset='test',layer='plain',crop=true,layout='both',visible=['plain','depth'],orbit,photo;
 const initial={barn:'0131',rein:'0379',gold:'2505'};
 const bearing={barn:.57,rein:-.58,gold:-.48};
 const home={barn:1.42,rein:1.85,gold:1.45};
 const T=window.THREE;
+// Approximate spacing in metres (median distance to the fourth neighbour).
+// Use the same footprint in orbit and photo views, also for the CityGML fallback.
+const referenceSpan=key==='barn'?.042:.17;
 document.querySelector('.tabs [data-key="'+key+'"]').classList.add('active');
 document.querySelector('.tabs .active').setAttribute('aria-current','page');
 function cityMesh(buffer,t){
@@ -17,18 +21,21 @@ function cityMesh(buffer,t){
  const v=new Float32Array(buffer,8,nv*3),Y=new Float32Array(nv*3),T0=t.matrix,b=t.shift;
  for(let i=0;i<nv;i++)for(let k=0;k<3;k++)Y[3*i+k]=v[3*i]*T0[0][k]+v[3*i+1]*T0[1][k]+v[3*i+2]*T0[2][k]+b[k];
  const xyz=new Float32Array(nt*9),col=new Float32Array(nt*9),pal=[[.80,.75,.65],[.34,.45,.55],[.32,.36,.41],[.24,.58,.69],[.73,.44,.29]];
+ let written=0;
  const va=new T.Vector3(),vb=new T.Vector3(),vc=new T.Vector3(),normal=new T.Vector3();
  for(let i=0;i<nt;i++){
-  const start=offset+16*i,c=pal[Math.min(4,u.getUint8(start+12))];
+  const start=offset+16*i,kind=u.getUint8(start+12);
+  if(kind===2)continue; // GroundSurface is absent from the evaluated exterior.
+  const c=pal[Math.min(4,kind)],base=9*written++;
   for(let j=0;j<3;j++){
    const id=u.getUint32(start+j*4,true)*3;
-   for(let k=0;k<3;k++)xyz[i*9+j*3+k]=Y[id+k];
+   for(let k=0;k<3;k++)xyz[base+j*3+k]=Y[id+k];
   }
-  T.Triangle.getNormal(va.fromArray(xyz,i*9),vb.fromArray(xyz,i*9+3),vc.fromArray(xyz,i*9+6),normal);
+  T.Triangle.getNormal(va.fromArray(xyz,base),vb.fromArray(xyz,base+3),vc.fromArray(xyz,base+6),normal);
   const shade=.75+.17*Math.abs(normal.z)+.23*Math.abs(normal.y+.35*normal.x);
-  for(let j=0;j<9;j++)col[i*9+j]=shade*c[j%3];
+  for(let j=0;j<9;j++)col[base+j]=shade*c[j%3];
  }
- const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(xyz,3));g.setAttribute('color',new T.BufferAttribute(col,3));return g
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(xyz.subarray(0,written*9),3));g.setAttribute('color',new T.BufferAttribute(col.subarray(0,written*9),3));return g
 }
 function numbers(){
  const A=methods.plain,B=methods.depth,units=d.metric?' м':'';
@@ -38,6 +45,7 @@ function numbers(){
  ['Камеры',...[A,B].map(a=>a.train+' из '+d.counts[0])]];
  if(d.metric){
   rows.push(['F1 при '+fmt(L,1)+' см',...[A,B].map(a=>pct(a.gt.f1))]);
+  rows.push(['F1 при 10 см',...[A,B].map(a=>pct(a.gt.f1_10cm))]);
   rows.push(['До эталона¹',...[A,B].map(a=>fmt(a.gt.median*100,1)+' см')]);
  }
  const row=(v,tag)=>'<tr>'+v.map(c=>'<'+tag+'>'+c+'</'+tag+'>').join('')+'</tr>';
@@ -48,7 +56,7 @@ function numbers(){
   $('numbers').querySelector('tbody').innerHTML=(narrow?rows:[ [a,...rows.map(x=>x[1])],[b,...rows.map(x=>x[2])] ]).map(x=>row(x,'td')).join('');
  };
  render();matchMedia('(max-width:575px)').addEventListener('change',render);
- $('scale').textContent=(d.metric?'Единственный заданный размер — '+fmt(L,3)+' м. Ширина и высота следуют из формы. ¹ Медиана расстояния от модели до эталона после жёсткого совмещения.':'Масштаб условный. Длинная сторона в плане принята за 1. Высота включает выступы над крышей. У дома нет 3D-эталона, поэтому доступны только пропорции и проверка по фото.')+' Для IoU размечено '+A.tested+' из '+d.counts[1]+' отложенных кадров.';
+ $('scale').textContent=(d.metric?'Единственный заданный размер — '+fmt(L,3)+' м. Оба F1 учитывают внешние поверхности по всей высоте здания. Допуски — 1% длины и 10 см. ¹ Медиана расстояния от модели до эталона после жёсткого совмещения.':'Масштаб условный. Длинная сторона в плане принята за 1. Высота включает выступы над крышей. У дома нет 3D-эталона, поэтому доступны только пропорции и проверка по фото.')+' Для IoU размечено '+A.tested+' из '+d.counts[1]+' отложенных кадров.';
  names.forEach(m=>{
   const el=document.createElement('article');
   el.innerHTML='<h3 class="'+classes[m]+'">'+labels[m]+'</h3><p></p><p></p>';
@@ -228,7 +236,8 @@ function scene(m){
  solids[m]=item;S.add(item);
  const size=d.metric?(L<30?1:4):.1;
  const grid=grids[m]=new T.GridHelper(size*60,60,0x56718c,0x415c74);
- grid.rotation.x=Math.PI/2;grid.position.z=-.004*L;grid.material.transparent=true;grid.material.opacity=.37;S.add(grid);
+ // Put the grid below both registered references, including low-lying façades.
+ grid.rotation.x=Math.PI/2;grid.position.z=gridBase;grid.material.transparent=true;grid.material.opacity=.37;S.add(grid);
  const tr=Object.entries(frames).filter(([i,q])=>q[m==='gt'?'plain':m]).map(([i,q])=>q[m==='gt'?'plain':m].C);
  const cr=new T.BufferGeometry().setFromPoints(tr.map(p=>new T.Vector3(...p)));
  camMarks[m]=new T.Points(cr,new T.PointsMaterial({color:0xffcc76,size:5,sizeAttenuation:false}));S.add(camMarks[m]);
@@ -245,12 +254,14 @@ function draw(){
  const cos=Math.cos(pitch),aim=new T.Vector3(0,0,L*(methods.plain.dims[2]+methods.depth.dims[2])/(4*L)).add(pan);
 
  const maxZ=Math.max(...names.map(m=>methods[m].dims[2]));
+ const clearance=Math.max(0,-gridBase-.004*L);
 
  const focus=angle==='top'?1.14*L:(angle==='front'?1.16*L:home[key]*L);
  for(const [i,m] of visible.entries()){
   const x=Math.floor(i*w/visible.length),dx=Math.floor((i+1)*w/visible.length)-x;
   const margin=key==='rein'?1.55:key==='gold'?1.19:1.06;
-  const extent=Math.max(focus,(angle==='front'?maxZ*1.24:L*margin)*dx/h)/zoom;
+  const extent=Math.max(focus,(angle==='front'?(maxZ+2*clearance)*1.24:L*margin)*dx/h)/zoom;
+  if(solids.gt?.isPoints)solids.gt.material.size=clamp(referenceSpan*dx/extent,1.8,13);
   camera.left=-extent/2;camera.right=extent/2;camera.top=extent*h/dx/2;camera.bottom=-camera.top;
   camera.position.set(Math.sin(yaw)*cos,-Math.cos(yaw)*cos,Math.sin(pitch)).multiplyScalar(25*L).add(aim);
   camera.lookAt(aim);camera.updateProjectionMatrix();
@@ -285,7 +296,12 @@ function view(v){
 }
 function magnify(a){zoom=clamp(zoom*a,.08,9);draw()}
 function rotate(dx,dy){yaw-=dx*.009;pitch=clamp(pitch+dy*.009,-.26,1.57078);angle='';activate('angles','angle','');draw()}
+let gridBase=0;
 function setupOrbit(){
+ if(geo.gt)geo.gt.computeBoundingBox();
+ gridBase=Math.min(0,...names.map(m=>
+  geo.gt?geo.gt.boundingBox.min.z+(gtTransforms?.[m].elements[14]||0):0
+ ))-.004*L;
  orbit=new T.WebGLRenderer({canvas:$('orbit'),alpha:true,antialias:true,preserveDrawingBuffer:true});
  orbit.setPixelRatio(Math.min(2,devicePixelRatio||1));
  for(const m of Object.keys(geo))scene(m);
@@ -324,9 +340,9 @@ function setupProjection(){
  photo=new T.WebGLRenderer({canvas:$('overlay'),alpha:true,antialias:true,preserveDrawingBuffer:true});
  const cam=new T.Camera(),scene=new T.Scene();
  for(const m of Object.keys(geo)){
-  const uniforms={alpha:{value:1},orientation:{value:new T.Matrix3()},centre:{value:new T.Vector3()},lens:{value:new T.Vector4()},size:{value:new T.Vector2()},unit:{value:L}};
+  const uniforms={alpha:{value:1},orientation:{value:new T.Matrix3()},centre:{value:new T.Vector3()},lens:{value:new T.Vector4()},size:{value:new T.Vector2()},unit:{value:L},pointSpan:{value:referenceSpan}};
   const mat=new T.ShaderMaterial({vertexColors:true,uniforms,side:T.DoubleSide,
-   vertexShader:'uniform mat3 orientation;uniform vec3 centre; uniform vec4 lens;uniform vec2 size;uniform float unit; varying vec3 shade; void main(){vec3 world=(modelMatrix*vec4(position,1.)).xyz;vec3 p=orientation*(world-centre);vec2 uv=p.xy/max(p.z,0.0001);vec2 xy=(uv*(1.0+lens.w*dot(uv,uv))*lens.x+lens.yz)/size; gl_Position=vec4((xy*2.-1.)*vec2(1.,-1.)*p.z,p.z-unit*.004,p.z);gl_PointSize=2.6;shade=color;}',
+   vertexShader:'uniform mat3 orientation;uniform vec3 centre; uniform vec4 lens;uniform vec2 size;uniform float unit; uniform float pointSpan; varying vec3 shade; void main(){vec3 world=(modelMatrix*vec4(position,1.)).xyz;vec3 p=orientation*(world-centre);vec2 uv=p.xy/max(p.z,0.0001);vec2 xy=(uv*(1.0+lens.w*dot(uv,uv))*lens.x+lens.yz)/size; gl_Position=vec4((xy*2.-1.)*vec2(1.,-1.)*p.z,p.z-unit*.004,p.z);gl_PointSize=clamp(pointSpan*lens.x/max(p.z,0.0001),1.8,13.);shade=color;}',
    fragmentShader:'uniform float alpha;varying vec3 shade;void main(){gl_FragColor=vec4(shade*alpha,alpha);}'});
   const obj=m==='gt'&&(key!=='gold'||geo[m].userData.asPoints)?new T.Points(geo[m],mat):new T.Mesh(geo[m],mat);
   obj.frustumCulled=false;pictureObjects[m]=obj;scene.add(obj)
@@ -360,11 +376,12 @@ function fitPhoto(){
  const box=$('photo'),w=box.clientWidth,h=box.clientHeight;
  if(!frame||!w||!h)return;
  const [,,,k,W,H]=methods.plain.cam;
- let rect=frames[frame].plain?.box||frames[frame].depth?.box;
+ // Keep the crop stable when switching models, even if the outlines differ.
+ const boxes=names.map(m=>frames[frame][m]?.box).filter(r=>r&&r[1][0]>r[0][0]+8&&r[1][1]>r[0][1]+8);
  let [x,y,X,Y]=[0,0,W,H];
- if(rect){
-  const [[a,b],[c,e]]=rect;
-  if(c>a+8&&e>b+8){[x,y,X,Y]=[a,b,c,e]}
+ if(boxes.length){
+  x=Math.min(...boxes.map(r=>r[0][0]));y=Math.min(...boxes.map(r=>r[0][1]));
+  X=Math.max(...boxes.map(r=>r[1][0]));Y=Math.max(...boxes.map(r=>r[1][1]));
  }
  const s0=Math.min(w/W,h/H);
  const z=Math.max(s0,Math.min(.82*w/(X-x),.81*h/(Y-y),s0*6));
