@@ -92,6 +92,7 @@ TEMPLATE = """<!doctype html>
     .barn-demo span, .barn-demo b { display:block; margin:10px 16px 0; }
   }
 </style>
+<link rel="stylesheet" href="compare/summary.css">
 <div class="wrap">
 <h1>__TITLE__</h1>
 <p class="lede">__LEDE__</p>
@@ -590,6 +591,8 @@ def main() -> int:
             .replace("__TABLES__", "\n".join(tables))
             .replace("__TABLE_NOTE__", table_note)
             .replace("__METHOD__", method))
+    (out / "compare").mkdir(exist_ok=True)
+    shutil.copyfile(buildings.ROOT / "compare/summary.css", out / "compare/summary.css")
     (out / "index.html").write_text(html, encoding="utf-8")
 
     total = sum(path.stat().st_size for path in out.rglob("*") if path.is_file())

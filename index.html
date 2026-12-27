@@ -74,6 +74,7 @@
     .barn-demo span, .barn-demo b { display:block; margin:10px 16px 0; }
   }
 </style>
+<link rel="stylesheet" href="compare/summary.css">
 <div class="wrap">
 <h1>DA3-Giant, VGGT-Ω и DUSt3R: облака точек на ETH3D и Tanks and Temples</h1>
 <p class="lede">Три монокулярных реконструктора — DUSt3R, DA3-Giant-1.1 и VGGT-Omega-1B — прогнаны локально на одинаковых наборах кадров, и их облака точек, глубина и позы сравнены с эталоном. У обоих наборов есть плотная схема: у ETH3D — 20 кадров на сцену вместо официальных 10, у Tanks and Temples — 100 вместо 16. На страницах ниже облака можно вращать и переключать между методами и лазерным сканом.</p>
@@ -85,22 +86,42 @@
 </div>
 
 <h2 id="buildings">Реконструкция зданий по фото без готовых поз камер</h2>
+<div class="building-results" lang="ru">
+  <div class="finding">
+    <h3>Устойчивого преимущества DA3 пока не видно</h3>
+    <p>На Barn модель с DA3 точнее передала силуэт на фото, но хуже совпала с 3D-эталоном. На Gold Coast получилось наоборот.</p>
+    <p>Для каждого здания два агента независимо построили модели по одним и тем же снимкам. Поэтому вклад DA3-Small пока нельзя отделить от решений агентов. Неизвестно, входили ли эти сцены в данные предобучения моделей.</p>
+  </div>
+  <div>
+    <table aria-label="Результаты реконструкции с DA3 и без неё" aria-describedby="building-metrics">
+      <colgroup span="1"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>
+      <thead>
+        <tr><th rowspan="2" scope="col">Здание</th><th colspan="2" scope="colgroup">IoU силуэта</th><th colspan="2" scope="colgroup">F1 поверхности</th></tr>
+        <tr><th scope="col">Без DA3</th><th scope="col">С DA3</th><th scope="col">Без DA3</th><th scope="col">С DA3</th></tr>
+      </thead>
+      <tbody>
+      <tr><th scope="row"><a href="barn/">Barn</a></th><td>98,2%</td><td><strong>98,6%</strong></td><td><strong>98,6%</strong></td><td>96,6%</td></tr>
+      <tr><th scope="row"><a href="rein/">Южный Тироль</a></th><td><strong>95,4%</strong></td><td>95,3%</td><td class="no-reference" colspan="2">Нет эталона</td></tr>
+      <tr><th scope="row"><a href="gold-coast/">Gold Coast</a></th><td><strong>96,3%</strong></td><td>95,8%</td><td>42,8%</td><td><strong>43,7%</strong></td></tr>
+      </tbody>
+    </table>
+    <p id="building-metrics">IoU — медиана совпадения силуэтов на размеченных отложенных фото. F1 измеряет совпадение внешних поверхностей после совмещения с эталоном. Допуск равен 1% длины здания.</p>
+  </div>
+</div>
+<p class="building-tools">На каждой странице можно синхронно вращать модели, смотреть облака точек и накладывать модели на фото. Для Barn и Gold Coast доступен также 3D-эталон.</p>
 <a id="barn" class="barn-demo" href="barn/">
   <img src="barn/pair/cover.webp" alt="Модель здания · Barn">
-  <span><strong>Barn</strong><small>32 рабочих фото и 3 отложенных. Эталон — лазерный скан.</small>
-  <small>Два агента по одним снимкам. Сравните модели с DA3-Small и без неё.</small></span>
+  <span><strong>Barn</strong><small>32 рабочих фото и 3 отложенных. Эталон — лазерный скан.</small></span>
   <b>Сравнить в 3D →</b>
 </a>
 <a id="rein" class="barn-demo" href="rein/">
   <img src="rein/pair/cover.webp" alt="Модель здания · Дом в Южном Тироле">
-  <span><strong>Дом в Южном Тироле</strong><small>Rein in Taufers. 63 рабочих фото и 13 отложенных. Без 3D-эталона.</small>
-  <small>Два агента по одним снимкам. Сравните модели с DA3-Small и без неё.</small></span>
+  <span><strong>Дом в Южном Тироле</strong><small>Rein in Taufers. 63 рабочих фото и 13 отложенных. Без 3D-эталона.</small></span>
   <b>Сравнить в 3D →</b>
 </a>
 <a id="gold" class="barn-demo" href="gold-coast/">
   <img src="gold-coast/pair/cover.webp" alt="Модель здания · Gold Coast · Building 1">
-  <span><strong>Gold Coast · Building 1</strong><small>31 рабочее фото и 6 отложенных. Эталон — CityGML.</small>
-  <small>Два агента по одним снимкам. Сравните модели с DA3-Small и без неё.</small></span>
+  <span><strong>Gold Coast · Building 1</strong><small>31 рабочее фото и 6 отложенных. Эталон — CityGML.</small></span>
   <b>Сравнить в 3D →</b>
 </a>
 

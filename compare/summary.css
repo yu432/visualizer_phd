@@ -1,0 +1,63 @@
+#buildings { scroll-margin-top: 18px; }
+.building-results {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(492px, 1.25fr);
+  gap: clamp(24px, 4vw, 56px);
+  margin: 20px 0;
+}
+.building-results h3 {
+  color: #eef2f4;
+  font-size: 19px;
+  line-height: 1.35;
+  margin: 0 0 10px;
+  text-wrap: balance;
+}
+.building-results p, .building-tools { color: #c9d1db; font-size: 15px; margin: 0; }
+.building-results p + p { margin-top: 10px; color: #b6c4d3; }
+.building-results table {
+  margin: 0;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: #c9d1db;
+}
+.building-results th, .building-results td {
+  padding: 7px 8px;
+  text-align: center;
+  border-bottom-color: #303b49;
+  line-height: 1.4;
+}
+.building-results th { font-size: 14px; color: #c9d1db; }
+.building-results th[scope="row"], .building-results th[rowspan] {
+  text-align: left;
+  padding-left: 0;
+  white-space: normal;
+}
+.building-results th[scope="colgroup"] { padding-top: 0; }
+.building-results colgroup + colgroup { border-left: 1px solid #303b49; }
+.building-results thead tr + tr th { font-size: 13px; }
+.building-results thead tr + tr th:nth-child(odd) { color: #77c9ff; }
+.building-results thead tr + tr th:nth-child(even) { color: #ffbc7b; }
+.building-results strong { color: #fff; }
+.building-results .no-reference { font-size: 13px; color: #adbccc; }
+#building-metrics { margin-top: 10px; color: #adbccc; font-size: 13px; }
+.building-tools { max-width: 100%; font-size: 14px; color: #b6c4d3; }
+.building-tools + .barn-demo { margin-top: 14px; }
+@media (max-width: 959px) {
+  .building-results { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .building-results p { max-width: 100%; }
+}
+@media (max-width: 520px) {
+  .building-results table { font-size: 13px; }
+  .building-results th, .building-results td { padding: 7px 3px; }
+  .building-results th, .building-results thead tr + tr th,
+  .building-results .no-reference { font-size: 12px; }
+  .building-results h3 { font-size: 18px; }
+  .building-results p { font-size: 14px; }
+}
+@media (max-width: 369px) {
+  .building-results th, .building-results td { padding-inline: 1px; }
+  .building-results thead th { white-space: normal; }
+  .building-results table { font-size: 12px; }
+  .building-results th[scope="row"] { width: 25%; }
+}
