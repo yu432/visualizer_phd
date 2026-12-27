@@ -4,8 +4,8 @@
 <link rel="icon" href="data:,">
 <title>__TITLE__ · Сравнение реконструкций</title>
 <meta name="description" content="Два агента восстановили здание по одинаковым снимкам. Сравните форму, поверхности и проекции с DA3-Small и без неё.">
-<link rel="stylesheet" href="../compare/pair.css">
-<script defer src="../viewer/three.min.js"></script><script defer src="../compare/pair.js"></script>
+<link rel="stylesheet" href="../compare/pair.css?v=gt1">
+<script defer src="../viewer/three.min.js"></script><script defer src="../compare/pair.js?v=gt1"></script>
 </head>
 <body>
 <nav><div class="wrap"><a class="back" href="../#buildings">← Все сцены</a>
@@ -25,7 +25,7 @@
 <button class="close" id="collapse" hidden aria-label="Свернуть">×</button>
 </div>
 <div class="bar"><div class="switch" id="layout"><button data-v="both" aria-pressed="true">Рядом</button><button data-v="plain">Без DA3</button><button data-v="depth">С DA3</button><button data-v="gt" class="hasgt" title="Эталонная поверхность">Эталон</button></div>
-<div class="checks"><label><input id="points" type="checkbox">Точки</label><label><input id="line" type="checkbox">Рёбра</label><label><input id="grid" type="checkbox" checked>Сетка</label><label><input id="cams" type="checkbox">Камеры</label></div>
+__GT_ORBIT__<div class="checks"><label><input id="points" type="checkbox">Точки</label><label><input id="line" type="checkbox">Рёбра</label><label><input id="grid" type="checkbox" checked>Сетка</label><label><input id="cams" type="checkbox">Камеры</label></div>
 <small id="hint" aria-live="polite">Общие ракурс и масштаб.</small></div>
 </section>
 <section class="measure"><h2>Сравнение результатов</h2><div class="scroll"><table id="numbers"><thead></thead><tbody></tbody></table></div>
@@ -39,7 +39,7 @@
 <div id="photoError" hidden>Не удалось открыть снимок. Выберите другой кадр.</div></div>
 <div class="tools under"><div class="switch" id="layer"><button data-src="rgb">Фото</button><button data-src="plain" aria-pressed="true">Без DA3</button><button data-src="depth">С DA3</button><button data-src="gt" class="hasgt">Эталон</button></div>
 <label id="fade">Модель <input type="range" id="blend" value="64" min="0" max="100" aria-label="Непрозрачность модели"></label>
-<label id="ann"><input type="checkbox" id="marks" checked>Разметка</label></div></div>
+__GT_PHOTO__<label id="ann"><input type="checkbox" id="marks" checked>Разметка</label></div></div>
 <aside><div class="split"><h3 id="caption">Кадр</h3><div class="step"><button id="prev" aria-label="Назад">←</button><button id="next" aria-label="Далее">→</button></div></div>
 <div id="strip"></div><div id="iou"></div>
 <svg id="plan" viewBox="0 0 340 184" aria-label="Положения камер в плане"></svg>
@@ -56,7 +56,8 @@
 </details>
 <details class="hasgt"><summary>Что использовано из эталона и как измерен F1</summary>
 <p>Масштаб задаётся после сохранения геометрии. Из эталона берётся единственный размер — максимальная сторона вертикальной коробки с прямоугольником минимальной площади в плане. Для каждой модели вся геометрия равномерно масштабируется по этому размеру. __GT__</p>
-<p>После фиксации обеих моделей их по отдельности совмещают с эталоном для сравнения поверхностей. Подбирается поворот вокруг вертикали и перенос методом ICP без изменения масштаба. Регистрация зависит от геометрии эталона и не участвует в проекциях на контрольные фото. Эталон показан в системе модели без DA3. Для его наложения на снимки использовано то же жёсткое совмещение.</p>
+<p>После фиксации обеих моделей их по отдельности совмещают с эталоном для сравнения поверхностей. Подбирается поворот вокруг вертикали и перенос методом ICP без изменения масштаба. Совмещение не влияет на геометрию моделей, позы камер и проверку силуэтов по фото.</p>
+<p>«Наложить GT» показывает эталон бирюзовым поверх выбранной модели. В режиме «Рядом» каждая половина использует своё совмещение с эталоном. Уровень непрозрачности общий для обеих моделей и проекций на фото. При 0% эталон невидим, при 100% он непрозрачен. В отдельном режиме «Эталон» использована система координат модели без DA3.</p>
 <p>Из каждой сетки берутся точки пропорционально площади треугольников. Скрытые грани внутри объёмных компонентов искажали оценку, поэтому после первого расчёта добавили одинаковую проверку видимости для всех сеток. Оставили точки, видимые хотя бы с одного из 17 направлений снаружи. Облако лазерного скана уже состоит из измеренных точек. Для сопоставления в JSON сохранены и исходные показатели по всем граням (all_faces). Выше 0,5 м над основанием отбираются по 50 тысяч точек модели и эталона. Расстояние до ближайшей точки измерено в обоих направлениях. F1 — гармоническое среднее долей совпавших точек в пределах 1% заданного размера. Это локальная оценка формы после совмещения, а не результат официального бенчмарка.</p>
 </details>
 <div class="links"><a href="pair/plain.glb" download="__KEY__-without.glb">Без DA3 · GLB ↓</a><a href="pair/depth.glb" download="__KEY__-with.glb">С DA3 · GLB ↓</a><a href="pair/data.json">Данные и позы · JSON</a><a href="pair/run.zip" download>Код и разметка ↓</a><a href="previous.html">Прежняя версия</a></div>

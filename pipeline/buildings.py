@@ -55,7 +55,7 @@ def results():
     <p id="building-metrics">IoU — медиана совпадения силуэтов на размеченных отложенных фото. F1 измеряет совпадение внешних поверхностей после совмещения с эталоном. Допуск равен 1% длины здания.</p>
   </div>
 </div>
-<p class="building-tools">На каждой странице можно синхронно вращать модели, смотреть облака точек и накладывать модели на фото. Для Barn и Gold Coast доступен также 3D-эталон.</p>"""
+<p class="building-tools">На каждой странице можно синхронно вращать модели, смотреть облака точек и накладывать модели на фото. Для Barn и Gold Coast включите «Наложить GT», чтобы сравнить обе модели с полупрозрачным эталоном.</p>"""
 
 
 def cards():
@@ -69,6 +69,15 @@ def cards():
     return "\n".join(result)
 
 
+def gt_controls(view):
+    return f"""<div class="gt-controls" data-gt="{view}">
+  <label title="Показать эталон бирюзовым поверх модели"><input id="{view}-gt" type="checkbox" autocomplete="off">Наложить GT</label>
+  <input id="{view}-opacity" type="range" min="0" max="100" value="55" autocomplete="off" aria-label="Непрозрачность GT" title="Непрозрачность GT">
+  <output for="{view}-opacity" aria-live="off">55%</output>
+</div>
+"""
+
+
 def render():
     template = Path(__file__).with_name('building.html').read_text(encoding='utf-8')
     for key, (slug, title, desc, rule, gt, source) in examples.items():
@@ -76,6 +85,9 @@ def render():
         values = dict(TITLE=title, KEY=key, SUMMARY=desc, PAIRS=rule, GT=gt, CREDIT=source)
         for name, value in values.items():
             page = page.replace('__' + name + '__', value)
+        for view in ('orbit', 'photo'):
+            controls = gt_controls(view) if gt else ''
+            page = page.replace('__GT_' + view.upper() + '__', controls)
         if not gt:
             page = re.sub('<details class="hasgt">.*?</details>', '', page, flags=re.S)
             page = re.sub('<button [^>]*class="hasgt"[^>]*>Эталон</button>', '', page)

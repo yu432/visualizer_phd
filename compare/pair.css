@@ -104,3 +104,41 @@ footer{border-top:1px solid var(--hr);padding:22px 0 50px}
 @media(max-width:575px){body{font-size:14px}.wrap{padding:0 14px}nav .wrap{gap:8px}.tabs{gap:13px}nav a{font-size:12px}.tabs a{padding:15px 0}header{padding:19px 0 13px;gap:12px}.bar{gap:11px;padding:10px}.deck{min-height:210px;height:56vw}.deck.single{height:82vw}.zoom{right:6px;bottom:6px;flex-direction:row}.zoom button{min-height:29px;width:30px;height:30px}.badge{font-size:12px;gap:6px}.checks{gap:11px}.checks label{font-size:12px}.switch button{padding:6px 8px;font-size:12px}.measure,#photos,#method{margin-top:23px}#photos,#method{padding-top:21px}.photo{min-height:230px;height:70vw}.under{gap:12px}#strip button{padding:5px 9px}td,th{font-size:12px;padding:9px 7px}.scroll table{display:block}.scroll thead,.scroll tbody,.scroll tr{display:contents}.scroll table{display:grid;grid-template-columns:1.5fr 1fr 1fr}.scroll th,.scroll td{display:flex;align-items:center;justify-content:flex-end;text-align:right;white-space:normal}.scroll tr>:first-child{justify-content:flex-start;text-align:left}.scroll tr>:first-child:before{flex-shrink:0}#modal .photo{height:calc(96dvh - 145px)}}
 @media(max-width:372px){.wrap{padding:0 9px}.tabs{gap:8px}.switch button{padding:5px 6px}.badge{padding:9px}.back{font-size:0}.back:before{content:'←';font-size:18px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* One set of reference controls for the 3D view and the photo inspector. */
+.gt-controls{--gt:#7ae5cb;display:flex;gap:10px;align-items:center;min-height:32px;
+  font-size:13px;white-space:nowrap;color:var(--gt)}
+.gt-controls label{min-height:32px;color:var(--gt);font-weight:600}
+.gt-controls input{accent-color:var(--gt)}
+.gt-controls input[type=range]{width:clamp(85px,9vw,150px);height:24px;cursor:pointer}
+.gt-controls output{min-width:4ch;text-align:right}
+.gt-controls:has(input[type=checkbox]:not(:checked)) :is(input[type=range],output){opacity:.61}
+.gt-controls:has(input:disabled){opacity:.55}
+.gt-controls:has(input:disabled) :is(input,label){cursor:default}
+.bar #hint.notice{display:block;color:#ffda98}
+.bar:has(.gt-controls) #hint:not(.notice){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.switch :is([data-v=gt],[data-src=gt])[aria-pressed=true]{background:#21564e;color:#cefff3}
+.under:has(.gt-controls){gap:10px 14px}
+@media(max-width:1120px){
+  .bar:has(.gt-controls){justify-content:center;gap:8px 24px}
+  .under:has(.gt-controls) .gt-controls{order:2}
+}
+@media(max-width:720px){
+  .bar:has(.gt-controls){gap:7px 18px}
+  .gt-controls{gap:8px}
+  .gt-controls input[type=range]{width:clamp(85px,33vw,155px)}
+  .under:has(.gt-controls){gap:6px 15px}
+  .under:has(.gt-controls) .switch{flex-basis:100%;justify-content:space-evenly}
+  .under:has(.gt-controls) #blend{width:clamp(68px,24vw,135px)}
+  #modal:has(.gt-controls) .photo{height:calc(96dvh - 177px)}
+}
+@media(max-width:575px){
+  .bar:has(.gt-controls) .switch{width:100%;justify-content:space-evenly}
+  .gt-controls,.gt-controls label{font-size:12px}
+  .checks{column-gap:9px}
+  .checks label{gap:5px}
+}
+@media(max-height:480px){
+  .big .deck,.big .deck.single{min-height:0}
+  .big .bar{padding-block:4px;row-gap:2px}
+}

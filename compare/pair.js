@@ -82,11 +82,115 @@ function decode(buffer,gt){
  }
  g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('color',new T.BufferAttribute(rgb,3));return g;
 }
+// The reference files are already in the plain model's display coordinates.
+// In the evaluator, rot(a) acts on column vectors as a Three.js rotation by -a.
+// Both ICP fits map a frozen model into the same reference frame.
+function referenceTransforms(){
+ const toGT=m=>{
+  const [a,x,y,z]=methods[m].gt.rigid;
+  return new T.Matrix4().makeRotationZ(-a).setPosition(x,y,z);
+ };
+ const plain=toGT('plain');
+ return {plain:new T.Matrix4(),depth:toGT('depth').invert().multiply(plain)};
+}
+
+// Draw only the nearest GT samples to their own depth buffer. Blend the resulting
+// image once so overlapping triangles/points cannot change the slider's opacity.
+function referencePass(renderer,source){
+ const target=new T.WebGLRenderTarget(1,1,{depthBuffer:true,stencilBuffer:false});
+ const viewport=new T.Vector4(),reference=new T.Scene(),item=source.clone();
+ item.matrixAutoUpdate=false;
+ item.visible=true;
+ reference.add(item);
+ const screen=new T.Scene(),screenCamera=new T.Camera();
+ const shader=new T.ShaderMaterial({
+  uniforms:{image:{value:target.texture},amount:{value:1}},
+  vertexShader:`varying vec2 pos;
+   void main(){pos=uv;gl_Position=vec4(position.xy,0.,1.);}`,
+  fragmentShader:`uniform sampler2D image; uniform float amount; varying vec2 pos;
+   void main(){
+    vec4 s=texture2D(image,pos);
+    float light=dot(s.rgb,vec3(.2126,.7152,.0722));
+    vec3 tint=mix(vec3(.01,.28,.29),vec3(.24,1.,.82),smoothstep(.10,.85,light));
+    gl_FragColor=vec4(tint,s.a*amount);
+   }`,
+  depthTest:false,depthWrite:false,transparent:true
+ });
+ const quad=new T.Mesh(new T.PlaneGeometry(2,2),shader);
+ quad.frustumCulled=false;
+ screen.add(quad);
+ return (m,cam)=>{
+  if(!gtOn||gtAmount===0||!gtTransforms[m])return;
+  renderer.getViewport(viewport);
+  const ratio=renderer.getPixelRatio();
+  // For odd widths the two halves differ by one pixel. Keep the buffer stable.
+  const width=renderer===orbit?renderer.domElement.width/visible.length:viewport.z*ratio;
+  target.setSize(Math.max(1,Math.round(width)),Math.max(1,Math.floor(viewport.w*ratio)));
+  item.matrix.copy(gtTransforms[m]);
+  item.matrixWorldNeedsUpdate=true;
+  renderer.setRenderTarget(target);
+  renderer.render(reference,cam);
+  renderer.setRenderTarget(null);
+  // Switching back restores the viewport and scissor for this half of the deck.
+  shader.uniforms.amount.value=gtAmount/100;
+  renderer.autoClear=false;
+  renderer.render(screen,screenCamera);
+  renderer.autoClear=true;
+ };
+}
+
+let gtTransforms,orbitGT,photoGT,gtOn=false,gtAmount=55,gtFrame=0;
+const gtControls=[...document.querySelectorAll('.gt-controls')];
+function syncGT(){
+ for(const control of gtControls){
+  const view=control.dataset.gt;
+  const available=view==='orbit'?layout!=='gt':names.includes(layer);
+  const check=$(view+'-gt'),range=$(view+'-opacity');
+  check.disabled=range.disabled=!available;
+  check.checked=gtOn&&available;
+  range.value=gtAmount;
+  range.setAttribute('aria-valuetext',gtAmount+'%');
+  control.querySelector('output').value=gtAmount+'%';
+ }
+}
+function setupGT(){
+ if(!d.metric||!gtControls.length)return;
+ gtTransforms=referenceTransforms();
+ const initial=new URLSearchParams(location.search).get('gt');
+ if(initial!==null&&/^\d{1,3}$/.test(initial)){
+  gtAmount=clamp(Number(initial),0,100);
+  gtOn=true;
+ }
+ function refresh(){
+  syncGT();
+  if(!gtFrame)gtFrame=requestAnimationFrame(()=>{
+   gtFrame=0;
+   draw();
+   photo.paint();
+  });
+ }
+ for(const control of gtControls){
+  const view=control.dataset.gt,check=$(view+'-gt'),range=$(view+'-opacity');
+  check.onchange=()=>{
+   gtOn=check.checked;
+   if(gtOn&&gtAmount===0)gtAmount=55;
+   refresh();
+  };
+  range.oninput=()=>{
+   gtOn=true;
+   gtAmount=Number(range.value);
+   refresh();
+  };
+ }
+ syncGT();
+}
+
 const geo={},scenes={},camMarks={},grids={},outlines={},solids={},clouds={};
 let pointMode=false;
 async function togglePoints(){
  if($('points').checked&&!clouds.plain){
   $('points').disabled=true;
+  $('hint').classList.add('notice');
   $('hint').textContent='Загрузка точек…';
   try{
    const datasets=await Promise.all(names.map(m=>get(m+'-points.bin','arrayBuffer')));
@@ -104,6 +208,7 @@ async function togglePoints(){
   }catch(e){$('points').checked=false;$('hint').textContent='Облако точек недоступно.';return}
   finally{$('points').disabled=false}
  }
+ $('hint').classList.remove('notice');
  pointMode=$('points').checked;
  $('line').disabled=pointMode;
  $('hint').textContent=pointMode?'Точки в окрестности здания.':'Общие ракурс и масштаб.';
@@ -135,7 +240,8 @@ function draw(){
  if(!orbit)return;
  const stage=$('deck'),w=stage.clientWidth,h=stage.clientHeight;
  if(!w||!h)return;
- orbit.setSize(w,h,false);orbit.setScissorTest(true);
+ if(orbit.domElement.width!==Math.floor(w*orbit.getPixelRatio())||orbit.domElement.height!==Math.floor(h*orbit.getPixelRatio()))orbit.setSize(w,h,false);
+ orbit.setScissorTest(true);
  const cos=Math.cos(pitch),aim=new T.Vector3(0,0,L*(methods.plain.dims[2]+methods.depth.dims[2])/(4*L)).add(pan);
 
  const maxZ=Math.max(...names.map(m=>methods[m].dims[2]));
@@ -155,17 +261,20 @@ function draw(){
    outlines[m].visible=!pointMode;
    outlines[m].material.opacity=$('line').checked?.76:.16;
   }
-  orbit.setViewport(x,0,dx,h);orbit.setScissor(x,0,dx,h);orbit.render(scenes[m],camera)
+  orbit.setViewport(x,0,dx,h);orbit.setScissor(x,0,dx,h);orbit.render(scenes[m],camera);
+  if(orbitGT)orbitGT(m,camera);
  }
  orbit.setScissorTest(false)
 }
 function changeLayout(v){
+ $('hint').classList.remove('notice');
  layout=v;visible=v==='both'?names:[v];
  $('deck').classList.toggle('single',v!=='both');
  document.querySelector('.names').innerHTML=visible.map(m=>'<span class="badge '+classes[m]+'">'+(m==='gt'?(key==='barn'?'Лазерный скан':'Поверхность CityGML'):pointMode?(m==='plain'?'SfM':'DA3 + SfM')+' · '+fmt(methods[m].cloud.display,0):labels[m])+'</span>').join('');
  $('points').disabled=v==='gt';
  $('hint').textContent=v==='gt'?'После жёсткого совмещения.':pointMode?'Точки в окрестности здания.':'Общие ракурс и масштаб.';
  $('line').disabled=v==='gt'||pointMode;
+ syncGT();
  if(v!=='both')changeLayer(v);
  else if(layer==='gt')changeLayer('plain');
  draw();
@@ -180,6 +289,7 @@ function setupOrbit(){
  orbit=new T.WebGLRenderer({canvas:$('orbit'),alpha:true,antialias:true,preserveDrawingBuffer:true});
  orbit.setPixelRatio(Math.min(2,devicePixelRatio||1));
  for(const m of Object.keys(geo))scene(m);
+ if(gtTransforms)orbitGT=referencePass(orbit,solids.gt);
  const el=$('orbit');
  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);pointers.set(e.pointerId,e)};
  el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>pointers.delete(e.pointerId);
@@ -214,24 +324,36 @@ function setupProjection(){
  photo=new T.WebGLRenderer({canvas:$('overlay'),alpha:true,antialias:true,preserveDrawingBuffer:true});
  const cam=new T.Camera(),scene=new T.Scene();
  for(const m of Object.keys(geo)){
-  const uniforms={orientation:{value:new T.Matrix3()},centre:{value:new T.Vector3()},lens:{value:new T.Vector4()},size:{value:new T.Vector2()},unit:{value:L}};
+  const uniforms={alpha:{value:1},orientation:{value:new T.Matrix3()},centre:{value:new T.Vector3()},lens:{value:new T.Vector4()},size:{value:new T.Vector2()},unit:{value:L}};
   const mat=new T.ShaderMaterial({vertexColors:true,uniforms,side:T.DoubleSide,
-   vertexShader:'uniform mat3 orientation;uniform vec3 centre; uniform vec4 lens;uniform vec2 size;uniform float unit; varying vec3 shade; void main(){vec3 p=orientation*(position-centre);vec2 uv=p.xy/max(p.z,0.0001);vec2 xy=(uv*(1.0+lens.w*dot(uv,uv))*lens.x+lens.yz)/size; gl_Position=vec4((xy*2.-1.)*vec2(1.,-1.)*p.z,p.z-unit*.004,p.z);gl_PointSize=2.6;shade=color;}',
-   fragmentShader:'varying vec3 shade;void main(){gl_FragColor=vec4(shade,1.);}'});
+   vertexShader:'uniform mat3 orientation;uniform vec3 centre; uniform vec4 lens;uniform vec2 size;uniform float unit; varying vec3 shade; void main(){vec3 world=(modelMatrix*vec4(position,1.)).xyz;vec3 p=orientation*(world-centre);vec2 uv=p.xy/max(p.z,0.0001);vec2 xy=(uv*(1.0+lens.w*dot(uv,uv))*lens.x+lens.yz)/size; gl_Position=vec4((xy*2.-1.)*vec2(1.,-1.)*p.z,p.z-unit*.004,p.z);gl_PointSize=2.6;shade=color;}',
+   fragmentShader:'uniform float alpha;varying vec3 shade;void main(){gl_FragColor=vec4(shade*alpha,alpha);}'});
   const obj=m==='gt'&&(key!=='gold'||geo[m].userData.asPoints)?new T.Points(geo[m],mat):new T.Mesh(geo[m],mat);
   obj.frustumCulled=false;pictureObjects[m]=obj;scene.add(obj)
  }
  for(const m of Object.keys(pictureObjects))pictureObjects[m].visible=false;
+ if(gtTransforms)photoGT=referencePass(photo,pictureObjects.gt);
  photo.paint=()=>{
   const m=layer==='depth'?'depth':'plain',pose=frames[frame][m],el=$('overlay');
   for(const k of Object.keys(pictureObjects))pictureObjects[k].visible=k===layer;
   if(layer==='rgb'||!pose){el.hidden=true;return}
   const [f,cx,cy,k,w,h]=methods[m].cam;
-  const u=pictureObjects[layer].material.uniforms;
-  u.orientation.value.set(...pose.R);u.centre.value.set(...pose.C);
-  u.lens.value.set(f,cx,cy,k);u.size.value.set(w,h);
-  el.hidden=false;photo.setSize(w,h,false);photo.render(scene,cam);
-  el.style.opacity=Number($('blend').value)/100;
+  // Project both layers with this model's camera and distortion. Opacity of the
+  // model and of GT are independent, including when the model is fully hidden.
+  const project=(id,alpha)=>{
+   const u=pictureObjects[id].material.uniforms;
+   u.orientation.value.set(...pose.R);u.centre.value.set(...pose.C);
+   u.lens.value.set(f,cx,cy,k);u.size.value.set(w,h);
+   u.alpha.value=alpha;
+  };
+  project(layer,Number($('blend').value)/100);
+  el.hidden=false;
+  if(el.width!==w||el.height!==h)photo.setSize(w,h,false);
+  photo.render(scene,cam);
+  if(photoGT&&layer!=='gt'&&gtOn){
+   project('gt',1);
+   photoGT(m,cam);
+  }
  }
 }
 function fitPhoto(){
@@ -286,8 +408,10 @@ function plan(){
  $('pose').textContent=!p?'Эта камера не зарегистрирована.':isTest?'PnP · '+fmt(p.inliers,0)+' опорных точек. Медиана ошибки '+fmt(p.median)+' px.':'Рабочая камера COLMAP. Кадр использован при построении модели.';
 }
 function changeLayer(m){
- layer=m;activate('layer','src',m);
+ layer=m;activate('layer','src',m);syncGT();
  $('fade').hidden=m==='rgb';
+ $('fade').firstChild.textContent=m==='gt'?'Эталон ':'Модель ';
+ $('blend').setAttribute('aria-label',m==='gt'?'Непрозрачность эталона':'Непрозрачность модели');
  if(m!=='rgb'&&$('blend').value==='0')$('blend').value='64';
  photo.paint();plan()
 }
@@ -315,7 +439,10 @@ function selectSet(s,preferred){
 }
 function setupPhotos(){
  $('rgb').onerror=()=>{$('photoError').hidden=false};
- $('blend').oninput=()=>{$('overlay').style.opacity=Number($('blend').value)/100};
+ let pending=0;
+ $('blend').oninput=()=>{
+  if(!pending)pending=requestAnimationFrame(()=>{pending=0;photo.paint()});
+ };
  $('marks').onchange=polygon;
  $('prev').onclick=()=>pick(ids[(ids.indexOf(frame)-1+ids.length)%ids.length]);
  $('next').onclick=()=>pick(ids[(ids.indexOf(frame)+1)%ids.length]);
@@ -342,7 +469,7 @@ function setupPhotos(){
     geo[m]=cityMesh(await resp.arrayBuffer(),matrix)
    }catch(e){console.warn(e);geo[m]=decode(await get('gt.bin','arrayBuffer'),true);geo[m].userData.asPoints=true}
   }else geo[m]=decode(await get(m+'.bin','arrayBuffer'),m==='gt')}));
- setupOrbit();setupProjection();setupPhotos();changeLayout('both');
+ setupGT();setupOrbit();setupProjection();setupPhotos();changeLayout('both');
  const pref=new URLSearchParams(location.search).get('view');
  if(pref==='da3')changeLayer('depth');
 })().catch(e=>{$('spinHelp').hidden=false;$('spinHelp').textContent='Не удалось загрузить 3D. Модели можно скачать внизу страницы.';console.error(e)});
