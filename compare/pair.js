@@ -4,7 +4,7 @@ const path='pair/', labels={plain:'Без DA3',depth:'С DA3',gt:'Эталон'}
 const names=['plain','depth'],classes={plain:'a',depth:'b',gt:'ref'},fmt=(x,n=2)=>Number(x).toLocaleString('ru-RU',{minimumFractionDigits:n,maximumFractionDigits:n}),pct=x=>fmt(x*100,1)+'%',clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 const activate=(id,field,value)=>{for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset[field]===value)};
 const ongroup=(id,field,cb)=>$(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{activate(id,field,b.dataset[field]);cb(b.dataset[field])});
-const get=async(p,type='json')=>{const revision=['gt.bin','data.json','city.json'].includes(p)?'?v=full2':'';
+const get=async(p,type='json')=>{const revision='?v=p01';
  const r=await fetch(path+p+revision);if(!r.ok)throw Error('Ошибка '+r.status+' при загрузке '+p);return r[type]()};
 let d,L,methods,frame,frames,ids,subset='test',layer='plain',crop=true,layout='both',visible=['plain','depth'],orbit,photo;
 const initial={barn:'0131',rein:'0379',gold:'2505'};
@@ -16,6 +16,54 @@ const T=window.THREE;
 const referenceSpan=key==='barn'?.042:.17;
 document.querySelector('.tabs [data-key="'+key+'"]').classList.add('active');
 document.querySelector('.tabs .active').setAttribute('aria-current','page');
+const params=new URLSearchParams(location.search);
+const controlled=params.get('pair')==='weights';
+let fileRigid;
+const asset=m=>m==='plain'&&controlled?'control':m;
+function choosePair(){
+ for(const b of document.querySelectorAll('[data-pair]')){
+  const on=(b.dataset.pair==='weights')===controlled;
+  b.setAttribute('aria-pressed',on);
+  b.onclick=()=>{
+   if(on)return;
+   const u=new URL(location.href);
+   u.searchParams.set('pair',b.dataset.pair);
+   if(gtOn)u.searchParams.set('gt',gtAmount);else u.searchParams.delete('gt');
+   if(frame)u.searchParams.set('frame',frame);
+   if(u.protocol!=='file:')u.hash='';
+   location.assign(u.href)
+  };
+ }
+ if(location.protocol!=='file:'){
+  for(const a of document.querySelectorAll('.tabs a')){
+   const href=new URL(a.href);
+   href.searchParams.set('rev','p01');
+   if(controlled)href.searchParams.set('pair','weights');
+   a.href=href.href
+  }
+ }
+ $('contrast').textContent=controlled?'Один агент и одни камеры. Меняется только вес измерений DA3.':'Два независимых запуска. Каждый агент восстановил камеры по своим копиям тех же фото.';
+}
+async function configureTrial(){
+ if(d.protocol!=='independent-prospective-01')throw Error('Нет данных P01');
+ if(d.metric)fileRigid=methods.plain.gt.rigid;
+ if(controlled){
+  const alt=await get('control.json');
+  if(alt.protocol!==d.protocol||alt.key!==d.key||alt.method.sha===methods.depth.sha)throw Error('Контроль не прошёл проверку');
+  labels.plain='Вес 0%';labels.depth='Вес 25%';
+  for(const id of names){
+   for(const b of document.querySelectorAll('[data-v="'+id+'"],[data-src="'+id+'"]'))b.textContent=labels[id];
+  }
+  const notes={method:'Контроль того же агента. Для параметров, скорректированных по глубине, сохранены исходные оценки по RGB и SfM. Камеры и правила построения совпадают.',limits:'Агент видел карты глубины в процессе работы. Нулевой вес отключает только их явный численный вклад.'};
+  methods.plain={...methods.depth,...alt.method,notes};
+  for(const [id,q] of Object.entries(frames)){
+   const {iou,eroded,dilated,...cam}=q.depth;
+   q.plain={...cam,...alt.frames[id]};
+  }
+ }
+ choosePair();
+}
+
 function cityMesh(buffer,t){
  const u=new DataView(buffer),nv=u.getUint32(0,true),nt=u.getUint32(4,true),offset=8+12*nv;
  const v=new Float32Array(buffer,8,nv*3),Y=new Float32Array(nv*3),T0=t.matrix,b=t.shift;
@@ -37,10 +85,28 @@ function cityMesh(buffer,t){
  }
  const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(xyz.subarray(0,written*9),3));g.setAttribute('color',new T.BufferAttribute(col.subarray(0,written*9),3));return g
 }
+function controls(){
+ const pp=x=>(x>0?'+':'')+fmt(x,3).replace('-','−');
+ const c=d.direct,delta=c.iou,views=c.ids.length;
+ $('direct').textContent='При переходе от веса 0% к 25% в одной модели IoU изменился на '+pp(delta.median_pp)+' п. п. по медиане парных разностей. Улучшение на '+delta.positive+' из '+views+' снимков, ухудшение на '+delta.negative+', без изменений на '+delta.ties+'.';
+ $('sensitivity').querySelector('tbody').innerHTML=[['Вес 25% − 0%',c],['Два агента',d.paired]].map(([title,entry])=>
+  '<tr><th scope="row">'+title+'</th>'+['eroded','iou','dilated'].map(k=>'<td>'+pp(entry[k].median_pp)+'</td>').join('')+'</tr>').join('');
+ const loo=delta.leave_one_out_pp;
+ $('jackknife').textContent='В таблице все величины в п. п. Если по очереди исключать по одному снимку, медиана для поправок DA3 лежит в пределах от '+pp(Math.min(...loo))+' до '+pp(Math.max(...loo))+' п. п.';
+ if(!d.metric)return;
+ const e=d.evaluation,zero=c.gt_zero_weight,gt=methods.depth.gt;
+ $('surface-check').hidden=false;
+ $('surface-check').textContent='Для той же модели F1 при 10 см с весами 0% и 25% составил '+pct(zero.f1_10cm)+' и '+pct(gt.f1_10cm)+'. При допуске 1% длины — '+pct(zero.f1)+' и '+pct(gt.f1)+'. Каждый вариант совмещён отдельно с тем же эталоном, масштаб сохранён.';
+ const before=names.map(k=>pct(methods[k].gt.registration.two_start.f1_10cm));
+ const diff=Math.max(...names.map(k=>{const a=methods[k].gt;return Math.abs(a.f1_10cm-a.half_density.f1_10cm)}));
+ $('self-test').textContent='Контроль на одной и той же эталонной поверхности при 10 см дал '+fmt(e.sparse_self.f1_10cm*100,2)+'% для двух непересекающихся выборок по 50 тысяч точек и '+fmt(e.dense_self.f1_10cm*100,2)+'% при поиске по отдельной плотной выборке. Если проредить опорные точки вдвое, F1 двух моделей при 10 см изменится максимум на '+fmt(100*diff,2)+' п. п. При двух исходных положениях ICP F1 при 10 см составлял '+before[0]+' («'+labels.plain+'») и '+before[1]+' («'+labels.depth+'»). В таблице приведён результат с дополнительными стартами по углам коробки. Выбор сделан по расстояниям при совмещении, без доступа к итоговому F1.';
+}
+
 function numbers(){
+ controls();
  const A=methods.plain,B=methods.depth,units=d.metric?' м':'';
  const rows=[
- ['Силуэт, IoU',pct(A.iou),pct(B.iou)],
+ ['Силуэт, IoU',fmt(A.iou*100,2)+'%',fmt(B.iou*100,2)+'%'],
  ...[0,1,2].map((j)=>[['Длина','Ширина','Высота'][j],...[A,B].map(a=>fmt(a.dims[j],d.metric?2:3)+units)]),
  ['Камеры',...[A,B].map(a=>a.train+' из '+d.counts[0])]];
  if(d.metric){
@@ -49,14 +115,14 @@ function numbers(){
   rows.push(['До эталона¹',...[A,B].map(a=>fmt(a.gt.median*100,1)+' см')]);
  }
  const row=(v,tag)=>'<tr>'+v.map(c=>'<'+tag+'>'+c+'</'+tag+'>').join('')+'</tr>';
- const a='<span class="a">Без DA3</span>',b='<span class="b">С DA3</span>';
+ const a='<span class="a">'+labels.plain+'</span>',b='<span class="b">'+labels.depth+'</span>';
  const render=()=>{
   const narrow=matchMedia('(max-width:575px)').matches;
   $('numbers').querySelector('thead').innerHTML=row(narrow?['Показатель',a,b]:['Модель',...rows.map(x=>x[0])],'th');
   $('numbers').querySelector('tbody').innerHTML=(narrow?rows:[ [a,...rows.map(x=>x[1])],[b,...rows.map(x=>x[2])] ]).map(x=>row(x,'td')).join('');
  };
  render();matchMedia('(max-width:575px)').addEventListener('change',render);
- $('scale').textContent=(d.metric?'Единственный заданный размер — '+fmt(L,3)+' м. Оба F1 учитывают внешние поверхности по всей высоте здания. Допуски — 1% длины и 10 см. ¹ Медиана расстояния от модели до эталона после жёсткого совмещения.':'Масштаб условный. Длинная сторона в плане принята за 1. Высота включает выступы над крышей. У дома нет 3D-эталона, поэтому доступны только пропорции и проверка по фото.')+' Для IoU размечено '+A.tested+' из '+d.counts[1]+' отложенных кадров.';
+ $('scale').textContent=(d.metric?'Размер для масштаба задан по GT и равен '+fmt(L,3)+' м. F1 оценивает внешнюю форму после совмещения по GT. Допуски — 1% длины и 10 см. ¹ Медиана расстояния от модели до эталона после жёсткого совмещения.':'Масштаб условный. У основных моделей длинная сторона в плане принята за 1. Высота включает выступы над крышей. Независимого 3D-эталона нет, доступны только пропорции и проверка по фото.')+' Для IoU размечено '+A.tested+' из '+d.counts[1]+' отложенных кадров.';
  names.forEach(m=>{
   const el=document.createElement('article');
   el.innerHTML='<h3 class="'+classes[m]+'">'+labels[m]+'</h3><p></p><p></p>';
@@ -65,7 +131,7 @@ function numbers(){
   el.children[2].textContent=notes.limits||'';
   $('notes').appendChild(el)
  });
- $('explain').textContent='Жёлтым показана разметка силуэта, штриховкой — исключённые участки. Положение каждой проверочной камеры найдено по остальным признакам изображения. На плане выберите точку, чтобы увидеть ракурс. Камеры на плане относятся к выбранной модели.';
+ $('explain').textContent='Жёлтым показана разметка силуэта, штриховкой — исключённые участки. Проверочные камеры локализованы по фото без доступа к разметке. На плане выберите точку, чтобы увидеть ракурс. Камеры на плане относятся к выбранной модели.';
 }
 function decode(buffer,gt){
  const g=new T.BufferGeometry();
@@ -99,6 +165,13 @@ function referenceTransforms(){
   return new T.Matrix4().makeRotationZ(-a).setPosition(x,y,z);
  };
  const plain=toGT('plain');
+ if(controlled){
+  // Reference files are stored in the RGB agent's coordinates. Rebase to the
+  // control's frame, once, for the standalone GT scene and both overlays.
+  const [a,x,y,z]=fileRigid;
+  const fromFile=new T.Matrix4().makeRotationZ(-a).setPosition(x,y,z);
+  geo.gt.applyMatrix4(plain.clone().invert().multiply(fromFile));
+ }
  return {plain:new T.Matrix4(),depth:toGT('depth').invert().multiply(plain)};
 }
 
@@ -201,7 +274,7 @@ async function togglePoints(){
   $('hint').classList.add('notice');
   $('hint').textContent='Загрузка точек…';
   try{
-   const datasets=await Promise.all(names.map(m=>get(m+'-points.bin','arrayBuffer')));
+   const datasets=await Promise.all(names.map(m=>get(asset(m)+'-points.bin','arrayBuffer')));
    for(let a=0;a<2;a++){
     const m=names[a],buf=datasets[a],n=buf.byteLength/10,pos=new Float32Array(n*3),color=new Float32Array(n*3),v=new DataView(buf);
     for(let i=0;i<n;i++)for(let j=0;j<3;j++){
@@ -452,7 +525,14 @@ function pick(id){
  $('rgb').src=path+id+'.webp';
  $('rgb').alt='Исходный снимок '+id;$('photoError').hidden=true;
  const mask=d.labels[Number(frame)];
- $('iou').innerHTML=mask?'<small>Совпадение силуэта · IoU</small>'+names.map(m=>'<div><span class="'+classes[m]+'">'+labels[m]+'</span><b>'+(typeof q[m]?.iou==='number'?pct(q[m].iou):'—')+'</b></div>').join(''):'<p class="aside">'+(q.test?'Недостаточно видимых границ здания. Снимок не участвует в расчёте IoU.':'Этот кадр использован для реконструкции. IoU измеряется на отложенных снимках.')+'</p>';
+ $('iou').innerHTML=mask?'<small>Совпадение силуэта · IoU</small>'+names.map(m=>'<div><span class="'+classes[m]+'">'+labels[m]+'</span><b>'+(typeof q[m]?.iou==='number'?fmt(q[m].iou*100,2)+'%':'—')+'</b></div>').join(''):'<p class="aside">'+(q.test?'Недостаточно видимых границ здания. Снимок не участвует в расчёте IoU.':'Этот кадр использован для реконструкции. IoU измеряется на отложенных снимках.')+'</p>';
+ if(mask){
+  const zero=d.direct.zero_weight[id+'.jpg'].iou;
+  const effect=(q.depth.iou-zero)*100;
+  const p=document.createElement('p');p.className='aside';
+  p.textContent='Изменение IoU от поправок DA3 в одной модели '+(effect>0?'+':'')+fmt(effect,3).replace('-','−')+' п. п.';
+  $('iou').append(p);
+ }
  const strip=$('strip');
  strip.querySelectorAll('button').forEach(b=>{
   const sel=b.textContent===id;b.setAttribute('aria-pressed',sel);
@@ -493,15 +573,17 @@ function setupPhotos(){
 }
 (async()=>{
  d=await get('data.json');L=d.length;methods=d.methods;frames=d.frames;
- numbers();
+ await configureTrial();numbers();
  await Promise.all([...names,...(d.metric?['gt']:[])].map(async m=>{if(m==='gt'&&key==='gold'){
    try{
     const [resp,matrix]=await Promise.all([fetch('reference.bin'),get('city.json')]);
     if(!resp.ok)throw Error('CityGML '+resp.status);
     geo[m]=cityMesh(await resp.arrayBuffer(),matrix)
    }catch(e){console.warn(e);geo[m]=decode(await get('gt.bin','arrayBuffer'),true);geo[m].userData.asPoints=true}
-  }else geo[m]=decode(await get(m+'.bin','arrayBuffer'),m==='gt')}));
+  }else geo[m]=decode(await get(asset(m)+'.bin','arrayBuffer'),m==='gt')}));
  setupGT();setupOrbit();setupProjection();setupPhotos();changeLayout('both');
- const pref=new URLSearchParams(location.search).get('view');
+ const requested=params.get('frame');
+ if(requested&&Object.hasOwn(frames,requested))selectSet(frames[requested].test?'test':'train',requested);
+ const pref=params.get('view');
  if(pref==='da3')changeLayer('depth');
 })().catch(e=>{$('spinHelp').hidden=false;$('spinHelp').textContent='Не удалось загрузить 3D. Модели можно скачать внизу страницы.';console.error(e)});

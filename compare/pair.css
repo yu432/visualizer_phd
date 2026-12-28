@@ -147,3 +147,29 @@ footer{border-top:1px solid var(--hr);padding:22px 0 50px}
   .big .deck,.big .deck.single{min-height:0}
   .big .bar{padding-block:4px;row-gap:2px}
 }
+
+.audit{margin-top:20px;padding:16px 20px 2px;border:1px solid var(--hr);border-radius:10px;background:#161f28}
+.audit h3{font-size:16px}
+.audit p{margin:6px 0 12px;max-width:96ch;font-size:14px}
+.audit details{margin:0;border-color:var(--hr);padding:10px 0}
+.audit summary{font-size:14px;color:#94ccf1}
+.audit details p{margin:12px 0;line-height:1.55}
+#sensitivity{max-width:640px}
+#sensitivity tbody th{color:var(--ink)}
+#iou p{margin-top:5px}
+@media(max-width:575px){
+ .audit{padding:12px 10px 0}
+ .audit p,.audit summary{font-size:13px}
+ #sensitivity th,#sensitivity td{font-size:12px;padding:7px 2px;white-space:normal}
+ #sensitivity th:first-child{max-width:80px}
+}
+
+.comparison{display:flex;align-items:center;gap:10px 18px;margin:0 0 14px;flex-wrap:wrap}
+.comparison p{flex:1 1 320px;line-height:1.45}
+.comparison button{white-space:nowrap}
+@media(max-width:575px){
+ .comparison{gap:7px}
+ .comparison .switch{width:100%;justify-content:space-evenly}
+ .comparison .switch button{font-size:12px;white-space:normal;padding:5px}
+ #layout,#layer{max-width:100%}
+}

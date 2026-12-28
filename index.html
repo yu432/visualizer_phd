@@ -74,7 +74,7 @@
     .barn-demo span, .barn-demo b { display:block; margin:10px 16px 0; }
   }
 </style>
-<link rel="stylesheet" href="compare/summary.css">
+<link rel="stylesheet" href="compare/summary.css?v=p01">
 <div class="wrap">
 <h1>DA3-Giant, VGGT-Ω и DUSt3R: облака точек на ETH3D и Tanks and Temples</h1>
 <p class="lede">Три монокулярных реконструктора — DUSt3R, DA3-Giant-1.1 и VGGT-Omega-1B — прогнаны локально на одинаковых наборах кадров, и их облака точек, глубина и позы сравнены с эталоном. У обоих наборов есть плотная схема: у ETH3D — 20 кадров на сцену вместо официальных 10, у Tanks and Temples — 100 вместо 16. На страницах ниже облака можно вращать и переключать между методами и лазерным сканом.</p>
@@ -88,39 +88,56 @@
 <h2 id="buildings">Реконструкция зданий по фото без готовых поз камер</h2>
 <div class="building-results" lang="ru">
   <div class="finding">
-    <h3>Устойчивого преимущества DA3 пока не видно</h3>
-    <p>На Barn модель с DA3 точнее передала силуэт на фото, но хуже совпала с 3D-эталоном. На Gold Coast получилось наоборот.</p>
-    <p>Для каждого здания два агента независимо построили модели по одним и тем же снимкам. Поэтому вклад DA3-Small пока нельзя отделить от решений агентов. Неизвестно, входили ли эти сцены в данные предобучения моделей.</p>
+    <h3>Устойчивого улучшения силуэта от поправок DA3 нет</h3>
+    <p>Для каждого здания агент с DA3 подготовил две версии модели. При тех же камерах и разметке вес измерений DA3-Small менялся от 0% до 25%. Ниже приведена медиана разностей IoU по снимкам.</p>
+    <ul class="effects"><li><a href="barn/?pair=weights&amp;rev=p01">Barn</a><strong>−0,048 п. п.</strong></li><li><a href="rein/?pair=weights&amp;rev=p01">Южный Тироль</a><strong>+0,257 п. п.</strong></li><li><a href="gold-coast/?pair=weights&amp;rev=p01">Gold Coast</a><strong>−0,031 п. п.</strong></li></ul>
+    <p>В Тироле IoU вырос на 9 из 11 снимков, но расширение маски на 2 пикселя меняет знак медианы. В Barn знак зависит от одного снимка. Проверены только численные поправки. Агент видел глубину при выборе формы обеих версий.</p>
   </div>
   <div>
-    <table aria-label="Результаты реконструкции с DA3 и без неё" aria-describedby="building-metrics">
+    <h3>Один агент · контроль веса глубины</h3>
+    <table aria-label="Один агент, две версии" aria-describedby="building-metrics">
       <colgroup span="1"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>
       <thead>
-        <tr><th rowspan="2" scope="col">Здание</th><th colspan="2" scope="colgroup">IoU силуэта</th><th colspan="2" scope="colgroup">F1 поверхности</th></tr>
+        <tr><th rowspan="2" scope="col">Здание</th><th colspan="2" scope="colgroup">IoU силуэта</th><th colspan="2" scope="colgroup">F1 при 10 см</th></tr>
+        <tr><th scope="col">Вес 0%</th><th scope="col">Вес 25%</th><th scope="col">Вес 0%</th><th scope="col">Вес 25%</th></tr>
+      </thead>
+      <tbody>
+      <tr><th scope="row"><a href="barn/?pair=weights&amp;rev=p01">Barn</a></th><td>98,81%</td><td>98,90%</td><td>95,9%</td><td>95,8%</td></tr>
+      <tr><th scope="row"><a href="rein/?pair=weights&amp;rev=p01">Южный Тироль</a></th><td>94,64%</td><td>94,97%</td><td class="no-reference" colspan="2">Нет эталона</td></tr>
+      <tr><th scope="row"><a href="gold-coast/?pair=weights&amp;rev=p01">Gold Coast</a></th><td>96,32%</td><td>96,28%</td><td>40,5%</td><td>40,2%</td></tr>
+      </tbody>
+    </table>
+    <p id="building-metrics">IoU — медиана на 3, 11 и 6 размеченных отложенных фото. Разность двух медиан может отличаться от медианы разностей. F1 оценивает внешнюю форму после задания одного размера и совмещения по эталону.</p>
+    <details class="agent-scores"><summary>Два независимых агента на каждое здание</summary>
+      <table aria-label="Два агента" aria-describedby="building-metrics">
+      <colgroup span="1"></colgroup><colgroup span="2"></colgroup><colgroup span="2"></colgroup>
+      <thead>
+        <tr><th rowspan="2" scope="col">Здание</th><th colspan="2" scope="colgroup">IoU силуэта</th><th colspan="2" scope="colgroup">F1 при 10 см</th></tr>
         <tr><th scope="col">Без DA3</th><th scope="col">С DA3</th><th scope="col">Без DA3</th><th scope="col">С DA3</th></tr>
       </thead>
       <tbody>
-      <tr><th scope="row"><a href="barn/">Barn</a></th><td>98,2%</td><td><strong>98,6%</strong></td><td><strong>96,5%</strong></td><td>96,0%</td></tr>
-      <tr><th scope="row"><a href="rein/">Южный Тироль</a></th><td><strong>95,4%</strong></td><td>95,3%</td><td class="no-reference" colspan="2">Нет эталона</td></tr>
-      <tr><th scope="row"><a href="gold-coast/">Gold Coast</a></th><td><strong>96,3%</strong></td><td>95,8%</td><td>42,6%</td><td><strong>43,5%</strong></td></tr>
+      <tr><th scope="row"><a href="barn/?pair=agents&amp;rev=p01">Barn</a></th><td>99,13%</td><td>98,90%</td><td>94,0%</td><td>95,8%</td></tr>
+      <tr><th scope="row"><a href="rein/?pair=agents&amp;rev=p01">Южный Тироль</a></th><td>94,97%</td><td>94,97%</td><td class="no-reference" colspan="2">Нет эталона</td></tr>
+      <tr><th scope="row"><a href="gold-coast/?pair=agents&amp;rev=p01">Gold Coast</a></th><td>96,06%</td><td>96,28%</td><td>31,0%</td><td>40,2%</td></tr>
       </tbody>
     </table>
-    <p id="building-metrics">IoU — медиана совпадения силуэтов на размеченных отложенных фото. F1 измеряет совпадение внешних поверхностей по всей высоте здания после совмещения с эталоном. Допуск равен 1% длины здания. Внутри каждой сцены с эталоном есть также F1 при 10 см.</p>
+      <p>У каждого агента свои камеры из COLMAP и свои решения о деталях. В каждой ветке по одному запуску. В Gold Coast разница F1 между агентами сокращается с 9,25 до 0,94 п. п. при двух исходных положениях ICP. Итог зависит от совмещения с эталоном.</p>
+    </details>
   </div>
 </div>
-<p class="building-tools">На каждой странице можно синхронно вращать модели, смотреть облака точек и накладывать модели на фото. Для Barn и Gold Coast включите «Наложить GT», чтобы сравнить обе модели с полупрозрачным эталоном.</p>
-<a id="barn" class="barn-demo" href="barn/">
-  <img src="barn/pair/cover.webp" alt="Модель здания · Barn">
+<p class="building-tools">P01 · 6 независимых запусков, 9 сеток. Данные и правила оценки зафиксированы заранее. Здания уже исследовались ранее. <a href="https://github.com/yu432/visualizer_phd/blob/86f800dab093e7493d1aa44657df6f15ce2bfd8d/pipeline/p01/PROTOCOL.md">Протокол</a> · <a href="https://github.com/yu432/visualizer_phd/blob/main/pipeline/p01/README.md">Аудит и ограничения</a> · <a href="pipeline/p01/Paired-controls.csv">Результаты CSV</a></p>
+<a id="barn" class="barn-demo" href="barn/?rev=p01">
+  <img src="barn/pair/cover.webp?v=p01" alt="Модель здания · Barn">
   <span><strong>Barn</strong><small>32 рабочих фото и 3 отложенных. Эталон — лазерный скан.</small></span>
   <b>Сравнить в 3D →</b>
 </a>
-<a id="rein" class="barn-demo" href="rein/">
-  <img src="rein/pair/cover.webp" alt="Модель здания · Дом в Южном Тироле">
+<a id="rein" class="barn-demo" href="rein/?rev=p01">
+  <img src="rein/pair/cover.webp?v=p01" alt="Модель здания · Дом в Южном Тироле">
   <span><strong>Дом в Южном Тироле</strong><small>Rein in Taufers. 63 рабочих фото и 13 отложенных. Без 3D-эталона.</small></span>
   <b>Сравнить в 3D →</b>
 </a>
-<a id="gold" class="barn-demo" href="gold-coast/">
-  <img src="gold-coast/pair/cover.webp" alt="Модель здания · Gold Coast · Building 1">
+<a id="gold" class="barn-demo" href="gold-coast/?rev=p01">
+  <img src="gold-coast/pair/cover.webp?v=p01" alt="Модель здания · Gold Coast · Building 1">
   <span><strong>Gold Coast · Building 1</strong><small>31 рабочее фото и 6 отложенных. Эталон — CityGML.</small></span>
   <b>Сравнить в 3D →</b>
 </a>

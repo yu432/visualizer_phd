@@ -61,3 +61,15 @@
   .building-results table { font-size: 12px; }
   .building-results th[scope="row"] { width: 25%; }
 }
+
+.building-results .effects{padding:0;margin:14px 0 12px}
+.effects li{list-style:none;border-bottom:1px solid #2e3946;display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding:7px 0;color:#c9d1db}
+.effects strong{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.agent-scores{border-top:1px solid #303b49;padding-top:10px;margin-top:14px}
+.agent-scores summary{color:#83c7fa;font-size:14px;cursor:pointer}
+.agent-scores[open] table{margin-top:14px}
+.agent-scores p{color:#adbccc;font-size:13px;margin-top:12px}
+@media(max-width:420px){
+ .building-results thead th{white-space:normal}
+ .building-results td{font-size:11.5px}
+}
