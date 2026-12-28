@@ -1,0 +1,2 @@
+Central barn including all attached volumes. Your own SfM path is loop6/0.
+RGB and your own COLMAP only. Neural depth tools and pretrained geometry are forbidden. Output result.npz.

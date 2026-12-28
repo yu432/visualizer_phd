@@ -1,0 +1,2 @@
+Entire beige apartment block with L-shaped flat dark roof, next to lawn and street, centred in 1881 and 1993. Exclude adjoining red-brick building. Your own SfM path is best.
+RGB and your own COLMAP only. Neural depth tools and pretrained geometry are forbidden. Output result.npz.

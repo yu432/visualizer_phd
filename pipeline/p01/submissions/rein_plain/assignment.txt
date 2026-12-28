@@ -1,0 +1,2 @@
+Light plaster house to the right of the church in 0381 with bay windows and pitched roof. Exclude the church. Your own SfM path is ring/0.
+RGB and your own COLMAP only. Neural depth tools and pretrained geometry are forbidden. Output result.npz.

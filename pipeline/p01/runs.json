@@ -1,0 +1,41 @@
+{
+  "rein_depth": {
+    "seal": "400bb16377242eb009c30de5e60e663657197770ea23bb190e3185de9322173b",
+    "final": "dc8390d5e39a4f97a045d7ed38333d5dfd40f2bd712e0a7823a5fcf949a88128",
+    "n": 63,
+    "prior_rows": 0,
+    "control": "923c4f55e5749d8baa614b99a133f1ba5d6b1f48df54932f1039dd231abd0919"
+  },
+  "gold_depth": {
+    "seal": "d552e6be91bd2e698005b773c936f4e55f200968faf0e546947951cc7c74e110",
+    "final": "8c4648d528885fa5f340c2db529f9f57e5bf8dbfa1dbc63773ee027c7442573a",
+    "n": 31,
+    "prior_rows": 0,
+    "control": "e92ea08180efa2c143199fd9d278864dac4721db0639cbaa53a2c430e328fddd"
+  },
+  "barn_plain": {
+    "seal": "c043797e7de5fe03151702aeb0a166534e6b8fefd27e7be322bff7a47d6f7596",
+    "final": "d5615ec61a39d6dbcbc113134584a3a202cb0ec23ab5357d9d2e33eb007333c1",
+    "n": 32,
+    "prior_rows": 0
+  },
+  "rein_plain": {
+    "seal": "73791bb52e9872354c474810669c878fcaa941be77e83e46ca814094084e69aa",
+    "final": "6738b0a09b9320717b8f1a5d6519d30bef1f547f2d2810312c8c4f1feacbef50",
+    "n": 63,
+    "prior_rows": 0
+  },
+  "gold_plain": {
+    "seal": "0c1928cc51019d3a72bb592f3a801b8c0dbb22f9f4d2f07e3eaa0de9ff3fc3df",
+    "final": "3f9fe472306969a489e15ef495f4ec59ebdea6eb056eb39a40b8f2583d3a135a",
+    "n": 31,
+    "prior_rows": 0
+  },
+  "barn_depth": {
+    "seal": "d471fb840ee0edf659801ecdb0535e2bc11aeb8f78f4a88389a64f8ec0181177",
+    "final": "1071d8f51ebe2ad180283cb3498f66c496eebf70fe641e5b91ef7f7d0df69b95",
+    "n": 32,
+    "prior_rows": 0,
+    "control": "03fb670cafc9b915f5e9cc478f8ddfeb2849aa5ce69dcb98b00ae80806b9fadc"
+  }
+}

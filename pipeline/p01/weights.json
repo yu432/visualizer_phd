@@ -1,0 +1,14 @@
+{
+  "repo": "depth-anything/DA3-SMALL",
+  "revision": "e08cab65ca0ec38e7826075418411ab90cab4da3",
+  "files": {
+    "config.json": {
+      "bytes": 1202,
+      "sha256": "a486e29e82b7ab4a7d4cefc1ea4526cfe2ae438a572c8ca98917cfbcde7447d2"
+    },
+    "model.safetensors": {
+      "bytes": 137248940,
+      "sha256": "364492e38a3a06d221ac75da7f6621ada3f2361cd24fde11ba79091e9f40efcf"
+    }
+  }
+}
